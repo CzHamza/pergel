@@ -18,8 +18,8 @@ import { olayAnahtari, type DersOlayi } from '../domain/program';
 import { geriDonus, programSatiriniDegistir, programSatiriniKaldir } from '../domain/donemler';
 import { goc, GUNCEL_SURUM, VARSAYILAN_SINAV_TARIHI, veriDogrula } from './goc';
 
-export const DEPO_ANAHTARI = 'ders-defterim:veri';
-const YEDEK_ONEKI = 'ders-defterim:otomatik-yedek:';
+export const DEPO_ANAHTARI = 'pergel:veri';
+const YEDEK_ONEKI = 'pergel:otomatik-yedek:';
 const SAKLANACAK_OTOMATIK_YEDEK = 7;
 
 export function bosVeri(): Veri {

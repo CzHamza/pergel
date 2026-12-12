@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Download, Smartphone } from 'lucide-react';
 import { iphoneMu, kur, kurulabilirMi, kurulumDinle, kuruluMu } from '../lib/kurulum';
+import { UYGULAMA_ADI } from '../lib/uygulama';
 
 /** Uygulamayı telefonun ana ekranına ekleme düğmesi ya da adım adım anlatım */
 export function AnaEkranaEkle({ kisa = false }: { kisa?: boolean }) {
@@ -8,7 +9,7 @@ export function AnaEkranaEkle({ kisa = false }: { kisa?: boolean }) {
   useEffect(() => kurulumDinle(() => yenile((x) => x + 1)), []);
 
   if (kuruluMu()) {
-    return kisa ? null : <p className="ipucu">Uygulama ana ekranınızda kurulu. Ana ekrandaki "Ders Defterim" simgesinden açabilirsiniz.</p>;
+    return kisa ? null : <p className="ipucu">Uygulama ana ekranınızda kurulu. Ana ekrandaki "{UYGULAMA_ADI}" simgesinden açabilirsiniz.</p>;
   }
 
   if (kurulabilirMi()) {

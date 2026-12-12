@@ -1,5 +1,6 @@
 import type { Ogrenci, ProgramSatiri } from '../domain/types';
 import { bitisSaati, gunEkle, haftaninGunu } from './tarih';
+import { UYGULAMA_ADI } from './uygulama';
 
 const RRULE_GUN = ['', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
 
@@ -43,7 +44,7 @@ export function programIcs(p: {
   const satirlar = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Ders Defterim//TR',
+    `PRODID:-//${UYGULAMA_ADI}//TR`,
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'X-WR-CALNAME:Özel Dersler',
@@ -68,7 +69,7 @@ export function programIcs(p: {
     if (s.bitis) kural.push(`UNTIL=${s.bitis.replace(/-/g, '')}T235959Z`);
     satirlar.push(
       'BEGIN:VEVENT',
-      `UID:${s.id}@dersdefterim`,
+      `UID:${s.id}@pergel`,
       `DTSTAMP:${damga}`,
       `DTSTART;TZID=Europe/Istanbul:${tarihSaat(gun, s.saat)}`,
       `DTEND;TZID=Europe/Istanbul:${tarihSaat(gun, bitisSaati(s.saat, s.sureDk))}`,

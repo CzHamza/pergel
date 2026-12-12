@@ -1,4 +1,6 @@
-# Ders Defterim — Tasarım Planı
+# Pergel: Tasarım Planı
+
+> Uygulamanın ilk adı "Ders Defterim" idi; bu plan o adla yazıldı. "Kareli defter" görsel kimliği aynen geçerli.
 
 ## Konu, kullanıcı, ana iş
 

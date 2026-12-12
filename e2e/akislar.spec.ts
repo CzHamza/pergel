@@ -16,7 +16,7 @@ async function ornekleriYukle(page: Page) {
 
 test('ilk açılış: karşılama → ilk öğrenci → öğrenci sayfası', async ({ page }) => {
   await temizBasla(page);
-  await expect(page.getByRole('heading', { name: 'Ders Defterim' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pergel' })).toBeVisible();
   await page.getByLabel('Adınız').fill('Hatice Öğretmen');
   await page.getByRole('button', { name: 'Başlayalım: ilk öğrencimi ekle' }).click();
 

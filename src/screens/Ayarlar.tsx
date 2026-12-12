@@ -12,15 +12,16 @@ import type { Veri, YaziBoyutu } from '../domain/types';
 import { bugun, kisaTarih } from '../lib/tarih';
 import { dosyaOku, dosyaPaylas } from '../lib/paylas';
 import { git } from '../lib/rota';
+import { UYGULAMA_ADI, YEDEK_DOSYA_ONEKI } from '../lib/uygulama';
 
 export async function yedekAl(): Promise<void> {
   const v = useDepo.getState().veri;
   const sonuc = await dosyaPaylas({
-    dosyaAdi: `ders-defterim-yedek-${bugun()}.txt`,
+    dosyaAdi: `${YEDEK_DOSYA_ONEKI}-${bugun()}.txt`,
     icerik: JSON.stringify(v),
     tur: 'text/plain',
-    baslik: 'Ders Defterim yedeği',
-    metin: `Ders Defterim yedeği (${kisaTarih(bugun())}). Bu dosyayı silmeyin; telefon değişirse bununla geri yüklenir.`,
+    baslik: `${UYGULAMA_ADI} yedeği`,
+    metin: `${UYGULAMA_ADI} yedeği (${kisaTarih(bugun())}). Bu dosyayı silmeyin; telefon değişirse bununla geri yüklenir.`,
   });
   if (sonuc === 'vazgecildi') return;
   islemler.ayarlariGuncelle({ sonYedek: new Date().toISOString() }, '', true);
@@ -58,7 +59,7 @@ export function Ayarlar() {
       islemler.tumVeriyiDegistir(yeni, 'Yedek geri yüklendi');
       git('/bugun', { degistir: true });
     } catch {
-      setGeriYuklemeHatasi('Dosya okunamadı. Lütfen "ders-defterim-yedek" ile başlayan dosyayı seçin.');
+      setGeriYuklemeHatasi(`Dosya okunamadı. Lütfen "${YEDEK_DOSYA_ONEKI}" ile başlayan dosyayı seçin.`);
     }
   };
 
@@ -301,7 +302,7 @@ export function Ayarlar() {
             <Trash2 aria-hidden /> Bütün bilgileri sil
           </button>
           <p className="ipucu" style={{ marginTop: '1.5rem', textAlign: 'center' }}>
-            Ders Defterim, sürüm 1.0. İnternet olmadan da çalışır.
+            {UYGULAMA_ADI}, sürüm 1.0. İnternet olmadan da çalışır.
           </p>
         </section>
       </main>

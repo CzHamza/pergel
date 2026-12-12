@@ -1,4 +1,4 @@
-# Ders Defterim: Kullanım Kılavuzu
+# Pergel: Kullanım Kılavuzu
 
 Bu uygulama özel ders defterinizin telefondaki hâlidir. Öğrencilerinizi, ders saatlerinizi, ödemeleri ve koçluk öğrencilerinizin denemelerini tek yerde tutar.
 
@@ -14,20 +14,13 @@ Bu uygulama özel ders defterinizin telefondaki hâlidir. Öğrencilerinizi, der
 
 Uygulamayı ana ekrana eklerseniz diğer uygulamalar gibi tek dokunuşla açılır.
 
-**Android (Samsung, Xiaomi vb.):**
-
 1. Size gönderilen bağlantıyı **Chrome** ile açın.
-2. Sağ üstteki **üç noktaya (⋮)** dokunun.
-3. **Ana ekrana ekle** ya da **Uygulamayı yükle** yazısına dokunun.
-4. Çıkan pencerede **Yükle**'ye dokunun.
+2. Açılan ilk ekranda mavi **Ana ekrana ekle** düğmesine dokunun.
+3. Çıkan pencerede **Yükle**'ye dokunun.
 
-**iPhone:**
+Düğme çıkmazsa: Chrome'un sağ üstündeki **üç noktaya (⋮)** dokunun, **Ana ekrana ekle** ya da **Uygulamayı yükle** yazısına, sonra **Yükle**'ye dokunun.
 
-1. Bağlantıyı **Safari** ile açın.
-2. Alttaki **paylaş** düğmesine (yukarı ok çıkan kare) dokunun.
-3. Aşağı kaydırıp **Ana Ekrana Ekle**'ye dokunun, sonra **Ekle**'ye dokunun.
-
-Bundan sonra uygulamayı her zaman ana ekrandaki **Ders Defterim** simgesinden açın.
+Bundan sonra uygulamayı her zaman ana ekrandaki **Pergel** simgesinden açın.
 
 <img src="ekran/01-karsilama.png" alt="Karşılama ekranı" width="280">
 
