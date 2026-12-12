@@ -1,10 +1,10 @@
-# GitHub Pages'e yayınlama: main dalına her gönderimde test eder, derler ve yayınlar.
+# GitHub Pages'e yayınlama: ana dala (main ya da master) her gönderimde test eder, derler ve yayınlar.
 # Depo ayarlarında Settings → Pages → Source: "GitHub Actions" seçilmelidir.
 name: Yayınla
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
   workflow_dispatch:
 
 permissions:

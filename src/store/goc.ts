@@ -1,4 +1,5 @@
 import type { Veri } from '../domain/types';
+import { UYGULAMA_ADI, YEDEK_DOSYA_ONEKI } from '../lib/uygulama';
 
 /** Veri biçimi değiştikçe artırılır; eski yedekler `goc` ile güncel biçime taşınır. */
 export const GUNCEL_SURUM = 1;
@@ -8,10 +9,10 @@ export const VARSAYILAN_SINAV_TARIHI = '2027-06-19';
 
 /** Dışarıdan gelen (yedek dosyası) verinin temel yapısını kontrol eder. Sorun yoksa null. */
 export function veriDogrula(v: unknown): string | null {
-  if (!v || typeof v !== 'object') return 'Dosya okunamadı. Bu bir Ders Defterim yedeği değil.';
+  if (!v || typeof v !== 'object') return `Dosya okunamadı. Bu bir ${UYGULAMA_ADI} yedeği değil.`;
   const x = v as Partial<Veri>;
   if (!Array.isArray(x.ogrenciler) || !Array.isArray(x.program) || !x.ayarlar) {
-    return 'Bu dosya bir Ders Defterim yedeği değil. Lütfen "ders-defterim-yedek" ile başlayan dosyayı seçin.';
+    return `Bu dosya bir ${UYGULAMA_ADI} yedeği değil. Lütfen "${YEDEK_DOSYA_ONEKI}" ile başlayan dosyayı seçin.`;
   }
   if (typeof x.surum === 'number' && x.surum > GUNCEL_SURUM) {
     return 'Bu yedek uygulamanın daha yeni bir sürümüyle alınmış. Uygulamayı güncelleyip tekrar deneyin.';

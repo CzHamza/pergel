@@ -7,6 +7,7 @@ import { ornekVeri } from '../store/ornekVeri';
 import { bugun } from '../lib/tarih';
 import { git } from '../lib/rota';
 import { kuruluMu, telefonMu } from '../lib/kurulum';
+import { UYGULAMA_ADI } from '../lib/uygulama';
 
 /** İlk açılış: tek ekran, tek ana düğme */
 export function Karsilama() {
@@ -21,7 +22,7 @@ export function Karsilama() {
   return (
     <main className="sayfa sayfa--sekmesiz" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
       <div className="baslik--defter" style={{ margin: '0 -1.125rem', padding: '2.5rem 1.125rem 1.5rem' }}>
-        <h1 style={{ fontSize: '2.25rem' }}>Ders Defterim</h1>
+        <h1 style={{ fontSize: '2.25rem' }}>{UYGULAMA_ADI}</h1>
         <p className="baslik__alt" style={{ fontWeight: 700 }}>Öğrencileriniz, dersleriniz ve ödemeleriniz tek yerde</p>
       </div>
 

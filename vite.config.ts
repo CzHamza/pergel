@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { UYGULAMA_ADI } from './src/lib/uygulama';
 
 // Uygulama her yerde (GitHub Pages alt klasörü, Netlify, kendi bilgisayar) çalışsın diye
 // göreli yol kullanıyoruz.
@@ -13,8 +14,8 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Ders Defterim',
-        short_name: 'Ders Defterim',
+        name: UYGULAMA_ADI,
+        short_name: UYGULAMA_ADI,
         description: 'Özel ders, ödeme ve koçluk takibi',
         lang: 'tr',
         dir: 'ltr',

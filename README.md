@@ -1,6 +1,8 @@
-# Ders Defterim
+# Pergel
 
 Özel ders veren ve YKS koçluğu yapan bir lise matematik öğretmeni için hazırlanmış takip uygulaması. Öğrenciler, haftalık ders programı, iptal/telafi, ödemeler ve koçluk (deneme netleri, haftalık görevler, konu takibi) tek yerde.
+
+Adı, matematik öğretmeninin elinin altındaki araçtan geliyor. İlk adı "Ders Defterim" idi; Play Store'daki "Özel Ders Defteri"ne fazla benzediği için değiştirildi. Adı değiştirmek için [src/lib/uygulama.ts](src/lib/uygulama.ts) ve [index.html](index.html) yeterli.
 
 Uygulama telefonda çalışan bir web uygulamasıdır (PWA): bir bağlantıyla açılır, ana ekrana eklenir, internet olmadan da çalışır. Hesap açmak gerekmez; bütün bilgiler yalnızca telefonda durur.
 
