@@ -1,0 +1,111 @@
+import { useEffect, useState } from 'react';
+import { CalendarClock, Check, Trash2 } from 'lucide-react';
+import { Pencere } from './Pencere';
+import { SaatSecici, Secimler, SureSecici, TarihAlani } from './Alanlar';
+import { onayIste } from './Onay';
+import { islemler, useDepo } from '../store/depo';
+import { programCakismasi } from '../domain/program';
+import type { DersTuru, Gun, Ogrenci, ProgramSatiri } from '../domain/types';
+import { bugun, GUN_ADLARI, sureYazi, uzunTarih } from '../lib/tarih';
+
+/** Haftalık ders saatini ekleme / değiştirme / kaldırma */
+export function ProgramSatiriPenceresi({ ogrenci, satir, onKapat }: { ogrenci: Ogrenci; satir: ProgramSatiri | 'yeni' | null; onKapat: () => void }) {
+  const veri = useDepo((s) => s.veri);
+  const yeni = satir === 'yeni';
+  const mevcut = satir && satir !== 'yeni' ? satir : null;
+  const [gun, setGun] = useState<Gun | null>(null);
+  const [saat, setSaat] = useState('');
+  const [sure, setSure] = useState(90);
+  const [tur, setTur] = useState<DersTuru>('ders');
+  const [gecerlilik, setGecerlilik] = useState(bugun());
+  const [hata, setHata] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!satir) return;
+    setGun(mevcut?.gun ?? null);
+    setSaat(mevcut?.saat ?? '');
+    setSure(mevcut?.sureDk ?? 90);
+    setTur(mevcut?.tur ?? 'ders');
+    setGecerlilik(mevcut && mevcut.baslangic > bugun() ? mevcut.baslangic : bugun());
+    setHata(null);
+  }, [satir]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const cakisma = gun && saat ? programCakismasi(veri, gun, saat, sure, gecerlilik, mevcut?.id) : [];
+  const degisti = !mevcut || mevcut.gun !== gun || mevcut.saat !== saat || mevcut.sureDk !== sure || mevcut.tur !== tur;
+
+  const kaydet = () => {
+    if (!gun) return setHata('Günü seçin');
+    if (!saat) return setHata('Saati seçin');
+    if (mevcut) islemler.programSatiriDegistir(mevcut.id, { gun, saat, sureDk: sure, tur }, gecerlilik);
+    else islemler.programSatiriEkle({ ogrenciId: ogrenci.id, gun, saat, sureDk: sure, tur, baslangic: gecerlilik });
+    onKapat();
+  };
+
+  return (
+    <Pencere acik={!!satir} onKapat={onKapat} baslik={yeni ? 'Yeni ders saati' : 'Ders saatini değiştir'} kapatYazisi="Vazgeç">
+      <div className="form" style={{ marginTop: 0 }}>
+        {mevcut && (
+          <p className="ipucu">
+            Şu an: her {GUN_ADLARI[mevcut.gun]} {mevcut.saat}, {sureYazi(mevcut.sureDk)}
+          </p>
+        )}
+        <Secimler
+          etiket="Hangi gün?"
+          secenekler={([1, 2, 3, 4, 5, 6, 7] as Gun[]).map((g) => ({ deger: g, etiket: GUN_ADLARI[g] }))}
+          deger={gun}
+          onDegis={setGun}
+          sutun="ikili"
+        />
+        <SaatSecici etiket="Saat kaçta?" deger={saat} onDegis={setSaat} />
+        <SureSecici deger={sure} onDegis={setSure} />
+        {ogrenci.kocluk?.aktif && (
+          <Secimler
+            etiket="Ders mi, koçluk görüşmesi mi?"
+            secenekler={[
+              { deger: 'ders', etiket: 'Ders' },
+              { deger: 'kocluk', etiket: 'Koçluk' },
+            ]}
+            deger={tur}
+            onDegis={setTur}
+            sutun="ikili"
+          />
+        )}
+        <TarihAlani etiket={yeni ? 'Hangi tarihten itibaren?' : 'Değişiklik hangi tarihten itibaren geçerli?'} deger={gecerlilik} onDegis={setGecerlilik} hizli="gelecek" />
+        {!yeni && <p className="ipucu">Bu tarihten önceki dersler eski saatiyle kalır, ödemeler bozulmaz.</p>}
+        {cakisma.length > 0 && (
+          <div className="uyari uyari--sari" role="alert">
+            <CalendarClock aria-hidden />
+            <span>
+              <span className="uyari__baslik">Bu saatte başka dersiniz var</span>
+              {cakisma.map((c) => `${veri.ogrenciler.find((o) => o.id === c.ogrenciId)?.ad} (${c.saat})`).join(', ')}
+            </span>
+          </div>
+        )}
+        {hata && <p className="alan__hata" role="alert">{hata}</p>}
+        <button type="button" className="dugme dugme--ana dugme--tam" onClick={kaydet} disabled={!degisti && !!mevcut}>
+          <Check aria-hidden /> {yeni ? 'Ders saatini ekle' : 'Değişikliği kaydet'}
+        </button>
+        {mevcut && (
+          <button
+            type="button"
+            className="dugme dugme--tehlike-cizgi dugme--tam"
+            onClick={async () => {
+              const evet = await onayIste({
+                baslik: 'Bu ders saati kaldırılsın mı?',
+                metin: `Her ${GUN_ADLARI[mevcut.gun]} ${mevcut.saat} dersi ${uzunTarih(gecerlilik)} itibarıyla programdan kalkar. Geçmiş dersler silinmez.`,
+                evet: 'Evet, kaldır',
+                tehlikeli: true,
+              });
+              if (evet) {
+                islemler.programSatiriKaldir(mevcut.id, gecerlilik);
+                onKapat();
+              }
+            }}
+          >
+            <Trash2 aria-hidden /> Bu ders saatini kaldır
+          </button>
+        )}
+      </div>
+    </Pencere>
+  );
+}

@@ -1,0 +1,163 @@
+# Ders Defterim: Kullanım Kılavuzu
+
+Bu uygulama özel ders defterinizin telefondaki hâlidir. Öğrencilerinizi, ders saatlerinizi, ödemeleri ve koçluk öğrencilerinizin denemelerini tek yerde tutar.
+
+İçiniz rahat olsun:
+
+- **Yanlış bir şeye dokunursanız** ekranın altında **Geri al** düğmesi çıkar. Ona basınca her şey eski hâline döner.
+- **Uygulama kendi kendine mesaj göndermez.** WhatsApp açılır, mesaj hazır yazılmış olur, **Gönder**'e siz basarsınız.
+- **Bilgileriniz yalnızca sizin telefonunuzda durur.** İnternete ya da başka birine gönderilmez.
+
+---
+
+## 1. Telefona kurmak (bir kere yapılır)
+
+Uygulamayı ana ekrana eklerseniz diğer uygulamalar gibi tek dokunuşla açılır.
+
+**Android (Samsung, Xiaomi vb.):**
+
+1. Size gönderilen bağlantıyı **Chrome** ile açın.
+2. Sağ üstteki **üç noktaya (⋮)** dokunun.
+3. **Ana ekrana ekle** ya da **Uygulamayı yükle** yazısına dokunun.
+4. Çıkan pencerede **Yükle**'ye dokunun.
+
+**iPhone:**
+
+1. Bağlantıyı **Safari** ile açın.
+2. Alttaki **paylaş** düğmesine (yukarı ok çıkan kare) dokunun.
+3. Aşağı kaydırıp **Ana Ekrana Ekle**'ye dokunun, sonra **Ekle**'ye dokunun.
+
+Bundan sonra uygulamayı her zaman ana ekrandaki **Ders Defterim** simgesinden açın.
+
+<img src="ekran/01-karsilama.png" alt="Karşılama ekranı" width="280">
+
+---
+
+## 2. İlk gün: öğrencilerinizi ekleyin
+
+İlk açılışta **Başlayalım: ilk öğrencimi ekle** düğmesine dokunun. Uygulama size sırayla altı şey sorar:
+
+1. Öğrencinin adı ve sınıfı
+2. Velinin adı ve telefonu (WhatsApp mesajları için)
+3. Hangi gün, saat kaçta, ne kadar süre ders yapıyorsunuz
+4. Ücreti nasıl alıyorsunuz: saatlik, ders başı, aylık ya da paket
+5. Koçluk yapıyor musunuz
+6. Kontrol: hepsi doğruysa **Öğrenciyi kaydet**
+
+Ders saatini **bir kere** girmeniz yeterli. Her hafta kendiliğinden tekrar eder.
+
+Bilmediğiniz bir şey varsa boş bırakıp **İleri**'ye basabilirsiniz; sonra öğrencinin sayfasından **Bilgileri düzenle** ile eklersiniz.
+
+> Önce denemek isterseniz karşılama ekranında **Önce örneklerle denemek istiyorum**'a dokunun. Uydurma 8 öğrenci yüklenir. Hazır olunca **Ayarlar**'dan **Örnekleri sil** deyip kendi öğrencilerinizi ekleyin.
+
+<img src="ekran/07-ogrenci-ekle.png" alt="Yeni öğrenci ekleme" width="280">
+
+---
+
+## 3. Her gün: "Bugün" sayfası
+
+Uygulamayı açınca **Bugün** sayfası gelir. Bugünkü dersleriniz saat sırasıyla yazar. Sıradaki ders **sarı** renkle işaretlidir.
+
+<img src="ekran/02-bugun.png" alt="Bugün sayfası" width="280">
+
+**Ders yapıldıysa:** Bir şey yapmanız gerekmez. İsterseniz yeşil **Yapıldı**'ya dokunun. Dokunmasanız da gün bitince ders "yapıldı" sayılır.
+
+**Ders yapılmadıysa:** Kırmızı **Yapılmadı**'ya dokunun ve ne olduğunu seçin:
+
+- **Başka bir güne aldık:** Yeni günü ve saati seçersiniz.
+- **Öğrenci gelemedi / iptal etti**
+- **Ben iptal ettim**
+
+Sonra tek bir soru gelir: **Telafi dersi yapacak mısınız?**
+
+- **Evet, telafi yapacağız:** Ders **Telafi bekleyenler** listesine eklenir ve size hatırlatılır.
+- **Hayır, telafi yok**
+- Öğrenci son dakika iptal ettiyse **Telafi yok, ücreti yine alınsın** da seçebilirsiniz.
+
+<img src="ekran/03-ders-yapilmadi.png" alt="Ders yapılmadı penceresi" width="280">
+
+---
+
+## 4. Ödeme aldığınızda
+
+1. Alttaki **Ödeme** sekmesine dokunun.
+2. Büyük **Ödeme aldım** düğmesine dokunun.
+3. Öğrenciyi seçin. Borcu olan öğrenciler listenin başındadır. Borcun tamamı kutuya kendiliğinden yazılır; daha az ödediyse rakamı değiştirin.
+4. **Kaydet**'e dokunun.
+
+İsterseniz sonraki ekranda **Veliye "ödemeyi aldım" yaz** ile teşekkür mesajı gönderebilirsiniz.
+
+<img src="ekran/08-odemeler.png" alt="Ödemeler sayfası" width="280"> <img src="ekran/09-odeme-al.png" alt="Ödeme alma" width="280">
+
+**Borç nasıl hesaplanıyor?** Öğrencinin sayfasında **Hesap dökümü**'ne dokunun. Her ders ücreti ve her ödeme tarihiyle tek tek yazar; ödemeler yeşildir, sağdaki sütun o güne kadarki borcu gösterir.
+
+---
+
+## 5. Veliye mesaj göndermek
+
+Yeşil **WhatsApp** düğmeleri veliye hazır mesaj açar. Örnekler:
+
+- Dersten sonra: "Bugün Elif ile dersimizi yaptık. İşlediğimiz konu: …"
+- Ödeme hatırlatma: kibar ve kısa bir hatırlatma.
+- Koçluk: haftalık deneme ve görev raporu.
+
+Mesajı isterseniz değiştirin, sonra WhatsApp'ta **Gönder**'e basın.
+
+---
+
+## 6. Ders saati kalıcı olarak değişirse
+
+Öğrencinin sayfasına girin, **Ders saatleri** bölümünde eski saate dokunun, yeni günü ve saati seçin. Geçmiş dersler ve ödemeler bozulmaz; o gün işaretlediğiniz ders de olduğu gibi kalır.
+
+**Ücret değişirse** (ör. yeni dönemde zam): öğrencinin sayfasında **Bilgileri düzenle** → yeni ücreti yazın. **Yeni ücret hangi günden itibaren geçerli?** sorusuna tarihi seçin. O günden önceki dersler eski ücretle hesaplanmaya devam eder.
+
+Yeni bir öğrenci "hangi saatler müsait?" diye sorarsa: **Program** sekmesi → **Boş saatlerim**. Listeyi WhatsApp ile gönderebilirsiniz.
+
+---
+
+## 7. Bayram, tatil ya da izin
+
+**Program** sekmesinin altında **Tatil / izin ekle**'ye dokunun. İlk ve son günü seçin. O günlerdeki bütün dersler tek seferde "tatil" olur; ücret yazılmaz.
+
+---
+
+## 8. Koçluk öğrencileri
+
+**Koçluk** sekmesinde YKS'ye kaç gün kaldığı ve koçluk öğrencileriniz yazar. Bir öğrenciye dokunun:
+
+- **Denemeler:** **TYT deneme sonucu ekle** ile her testin doğru ve yanlış sayısını girin. Net kendiliğinden hesaplanır (4 yanlış 1 doğruyu götürür). Grafik netin nasıl değiştiğini gösterir.
+- **Haftalık görevler:** "200 paragraf sorusu" gibi görevler yazın, bitince işaretleyin. **Görevleri öğrenciye gönder** ile listeyi WhatsApp'tan yollayabilirsiniz.
+- **Konular:** Hangi konu bitti, hangisi tekrar istiyor.
+- **Görüşme notları:** Her görüşmede konuştuklarınız.
+
+<img src="ekran/12-kocluk-ogrenci.png" alt="Koçluk öğrencisi" width="280"> <img src="ekran/13-net-grafigi.png" alt="Net grafiği" width="280">
+
+---
+
+## 9. Yedek almak (önemli)
+
+Bilgiler yalnızca telefonunuzda durduğu için, telefon bozulur ya da değişirse kaybolabilir. Bu yüzden **haftada bir** yedek alın:
+
+1. **Bugün** sayfasının en altındaki **Ayarlar ve yedekleme**'ye dokunun.
+2. **Yedek al ve gönder**'e dokunun.
+3. Yedeği kendinize WhatsApp'tan ya da e-postayla gönderin (ör. kendi numaranıza).
+
+Yeni telefonda: **Ayarlar** → **Yedekten geri yükle** → gönderdiğiniz dosyayı seçin. Her şey geri gelir.
+
+Uygulama ayrıca her gün telefonun içinde kendiliğinden yedek alır (son 7 gün). Bu yedekler **Ayarlar** → **Telefondaki otomatik yedekler** bölümündedir.
+
+<img src="ekran/17-ayarlar.png" alt="Ayarlar" width="280">
+
+---
+
+## 10. Sık sorulanlar
+
+**Yazılar küçük geliyor.** Ayarlar → **Yazı boyutu** → **Çok büyük**.
+
+**Yanlışlıkla bir şeye dokundum.** Alttaki **Geri al**'a basın. Kaçırdıysanız Ayarlar → **Son işlemi geri al**.
+
+**İnternet yokken çalışır mı?** Evet. Sadece WhatsApp mesajı için internet gerekir.
+
+**Derslerimi telefonun takvimine ekleyebilir miyim?** Evet: Ayarlar → **Derslerimi telefon takvimine ekle**. Takvim her dersten önce hatırlatır.
+
+**Takıldım, ne yapayım?** Her sayfanın sağ üstünde **Yardım** düğmesi var. Ayrıca **Yardım** sayfasında soruların cevapları yazılı.
