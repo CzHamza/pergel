@@ -1,0 +1,96 @@
+{
+  "kaynakNotu": "9, 10 ve 11. sınıf listeleri Türkiye Yüzyılı Maarif Modeli (TYMM) matematik öğretim programından alındı (tymm.meb.gov.tr, tema sayfaları, Aralık 2026). Bu üç sınıf 2026-2027'de TYMM ile okuyor, 11. sınıf bu yıl başladı (tymm.meb.gov.tr/taslak-cerceve-planlari/ortaogretim). 12. sınıf 2026-2027'de hâlâ eski programda: Ortaöğretim Matematik Dersi Öğretim Programı 2018 (mufredat.meb.gov.tr, PID=343). MEB'in 2023'te yayımlamış olabileceği güncelleme dokümanına erişilemedi, doğrulanamadı. Ünite adları resmî tema/ünite adları, konu adları ise öğretmenlerin kullandığı kısa biçime sadeleştirildi (resmî kazanım metni değil). TYT ve AYT listeleri resmî değil: ÖSYM ayrıntılı konu listesi yayımlamıyor, listeler yayınevi ve koçluk pratiğinde yaygın kullanılan başlıklardan derlendi. 2027-YKS adayları eski programla yetişti. TYMM'nin 12. sınıf programında integral yok. 2028-YKS kapsamı Aralık 2026 itibarıyla açıklanmadı (doğrulanamadı). YKS bilgileri: ÖSYM 2027 takvim duyurusu ve 2026-YKS Sayısal Bilgiler belgesi. ÖSYM kılavuz PDF'ine otomatik erişim engelli olduğu için net kuralı kılavuz 3.10.1'i aktaran ikincil kaynaktan (CNN Türk) alındı.",
+  "guncelleme": "2026-12",
+  "sinifProgramlari": {
+    "9": "TYMM (2024 programı), 2026-2027'de uygulanıyor",
+    "10": "TYMM (2024 programı), 2026-2027'de uygulanıyor",
+    "11": "TYMM (2024 programı), 2026-2027'de ilk kez uygulanıyor",
+    "12": "Eski program (2018), 2026-2027'de hâlâ geçerli. 2027-2028'de TYMM'ye geçmesi bekleniyor (haber kaynaklı, doğrulanamadı)"
+  },
+  "siniflar": {
+    "9": [
+      { "unite": "Sayılar", "konular": ["Üslü İfadeler", "Köklü İfadeler", "Gerçek Sayı Aralıkları", "Kümeler ve Küme İşlemleri", "Sayı Kümeleri", "Cebirsel İfadeler ve Özdeşlikler"] },
+      { "unite": "Nicelikler ve Değişimler", "konular": ["Doğrusal Fonksiyonlar", "Mutlak Değer Fonksiyonu", "Birinci Dereceden Denklem ve Eşitsizlikler", "Denklem ve Eşitsizlik Problemleri"] },
+      { "unite": "Geometrik Şekiller", "konular": ["Üçgende Açılar", "Üçgende Açı-Kenar Bağıntıları", "Üçgen Eşitsizliği"] },
+      { "unite": "Eşlik ve Benzerlik", "konular": ["Geometrik Dönüşümler", "Üçgende Eşlik", "Üçgende Benzerlik", "Tales Teoremi", "Öklid Teoremi", "Pisagor Teoremi"] },
+      { "unite": "Algoritma ve Bilişim", "konular": ["Algoritma ve Akış Şeması", "Mantık Bağlaçları ve Niceleyiciler"] },
+      { "unite": "İstatistiksel Araştırma Süreci", "konular": ["Merkezi Eğilim Ölçüleri", "Yayılım Ölçüleri", "Standart Sapma", "Histogram ve Kutu Grafiği"] },
+      { "unite": "Veriden Olasılığa", "konular": ["Deneysel Olasılık", "Teorik Olasılık"] }
+    ],
+    "10": [
+      { "unite": "Geometrik Şekiller", "konular": ["Dik Üçgende Trigonometri", "Trigonometrik Özdeşlikler", "Üçgenin Yardımcı Elemanları", "Üçgende Alan", "Sinüs ve Kosinüs Teoremleri"] },
+      { "unite": "İstatistiksel Araştırma Süreci", "konular": ["İki Kategorik Değişkenli Veri", "İki Yönlü Tablolar", "Koşullu Göreli Sıklık"] },
+      { "unite": "Sayılar", "konular": ["Asal Çarpanlar ve Bölenler", "EBOB - EKOK", "Bölünebilme ve Kalan"] },
+      { "unite": "Nicelikler ve Değişimler", "konular": ["Fonksiyon Kavramı", "Karesel Fonksiyon (Parabol)", "Karekök Fonksiyonu", "Rasyonel Fonksiyon", "Ters Fonksiyon", "Fonksiyonlarla Denklem ve Eşitsizlikler"] },
+      { "unite": "Sayma, Algoritma ve Bilişim", "konular": ["Sayma Stratejileri", "Faktöriyel", "Permütasyon", "Kombinasyon", "Algoritmik İşlemler"] },
+      { "unite": "Analitik İnceleme", "konular": ["İki Nokta Arası Uzaklık", "Doğru Parçasını Bölen Nokta", "Doğrunun Denklemi ve Eğim", "Doğruların Birbirine Göre Durumları"] },
+      { "unite": "Veriden Olasılığa", "konular": ["Koşullu Olasılık", "Bağımlı ve Bağımsız Olaylar", "Bayes Teoremi"] }
+    ],
+    "11": [
+      { "unite": "İstatistiksel Araştırma Süreci", "konular": ["İki Nicel Değişkenli Veri", "Serpme Diyagramı", "Korelasyon"] },
+      { "unite": "Geometrik Şekiller", "konular": ["Dörtgenler", "Özel Dörtgenler", "Çokgenler", "Çokgenlerde Alan"] },
+      { "unite": "Nicelikler ve Değişimler (1)", "konular": ["Yönlü Açı ve Radyan", "Birim Çember", "Trigonometrik Fonksiyonlar", "Trigonometrik Denklemler"] },
+      { "unite": "Nicelikler ve Değişimler (2)", "konular": ["Üstel Fonksiyon", "Logaritma Fonksiyonu", "Üstel ve Logaritmik Denklemler", "Üstel ve Logaritmik Eşitsizlikler"] },
+      { "unite": "Nicelikler ve Değişimler (3)", "konular": ["Bileşke Fonksiyon", "Fonksiyonlarda Dört İşlem", "Ters Fonksiyon"] }
+    ],
+    "12": [
+      { "unite": "Üstel ve Logaritmik Fonksiyonlar", "konular": ["Üstel Fonksiyon", "Logaritma Fonksiyonu", "Üstel ve Logaritmik Denklemler", "Üstel ve Logaritmik Eşitsizlikler"] },
+      { "unite": "Diziler", "konular": ["Gerçek Sayı Dizileri", "Aritmetik Dizi", "Geometrik Dizi"] },
+      { "unite": "Trigonometri", "konular": ["Toplam-Fark Formülleri", "İki Kat Açı Formülleri", "Trigonometrik Denklemler"] },
+      { "unite": "Dönüşümler", "konular": ["Öteleme", "Dönme", "Simetri"] },
+      { "unite": "Türev", "konular": ["Limit", "Süreklilik", "Türev", "Türev Alma Kuralları", "Türevin Uygulamaları", "Maksimum-Minimum Problemleri"] },
+      { "unite": "İntegral", "konular": ["Belirsiz İntegral", "Değişken Değiştirme", "Belirli İntegral", "İntegralle Alan Hesabı"] },
+      { "unite": "Analitik Geometri", "konular": ["Çemberin Analitik İncelenmesi"] }
+    ]
+  },
+  "tymm12": {
+    "not": "Bilgi amaçlıdır. 12. sınıf TYMM programı tymm.meb.gov.tr'de yayımlanmış durumda, ancak 2026-2027'de uygulanmıyor. 2027-2028'de devreye girmesi bekleniyor (haber kaynaklı, doğrulanamadı). Bu programda integral yok.",
+    "uniteler": [
+      { "unite": "Nicelikler ve Değişimler (1)", "konular": ["Aritmetik Dizi", "Geometrik Dizi"] },
+      { "unite": "Nicelikler ve Değişimler (2)", "konular": ["Polinom Fonksiyonlar", "Polinom ve Rasyonel Denklem-Eşitsizlikler"] },
+      { "unite": "Geometrik Şekiller", "konular": ["Çemberde Açılar", "Çemberde Kiriş ve Teğet", "Dairenin Alanı"] },
+      { "unite": "Geometrik Cisimler", "konular": ["Prizma ve Silindir", "Piramit ve Koni", "Küre"] },
+      { "unite": "Değişimin Matematiği", "konular": ["Limit", "Süreklilik", "Türev", "Türevin Uygulamaları"] },
+      { "unite": "Hazır Veriler Üzerinde Çalışma", "konular": ["İstatistiksel Araştırma Tasarımları"] }
+    ]
+  },
+  "tyt": [
+    { "unite": "Sayılar ve Cebir", "konular": ["Temel Kavramlar", "Sayı Basamakları", "Bölme ve Bölünebilme", "EBOB - EKOK", "Rasyonel Sayılar", "Basit Eşitsizlikler", "Mutlak Değer", "Üslü Sayılar", "Köklü Sayılar", "Çarpanlara Ayırma", "Oran - Orantı", "Denklem Çözme"] },
+    { "unite": "Problemler", "konular": ["Sayı Problemleri", "Kesir Problemleri", "Yaş Problemleri", "Yüzde Problemleri", "Kâr - Zarar Problemleri", "Karışım Problemleri", "Hareket Problemleri", "İşçi - Havuz Problemleri", "Grafik Problemleri", "Rutin Olmayan Problemler"] },
+    { "unite": "Kümeler, Mantık ve Fonksiyonlar", "konular": ["Kümeler", "Kartezyen Çarpım", "Mantık", "Fonksiyonlar", "Polinomlar", "İkinci Dereceden Denklemler"] },
+    { "unite": "Sayma, Olasılık ve Veri", "konular": ["Permütasyon", "Kombinasyon", "Olasılık", "Veri ve İstatistik"] },
+    { "unite": "TYT Geometri", "konular": ["Doğruda ve Üçgende Açılar", "Dik Üçgen ve Pisagor", "İkizkenar ve Eşkenar Üçgen", "Açıortay ve Kenarortay", "Üçgende Eşlik ve Benzerlik", "Üçgende Alan", "Açı - Kenar Bağıntıları", "Çokgenler", "Dörtgenler", "Çember ve Daire", "Noktanın Analitiği", "Doğrunun Analitiği", "Katı Cisimler"] }
+  ],
+  "ayt": [
+    { "unite": "Fonksiyonlar ve Cebir", "konular": ["Fonksiyonlar", "Polinomlar", "İkinci Dereceden Denklemler", "Karmaşık Sayılar", "Parabol", "Eşitsizlikler"] },
+    { "unite": "Sayma ve Olasılık", "konular": ["Permütasyon", "Kombinasyon", "Binom Açılımı", "Olasılık"] },
+    { "unite": "Trigonometri", "konular": ["Trigonometrik Fonksiyonlar", "Toplam-Fark ve İki Kat Açı", "Trigonometrik Denklemler"] },
+    { "unite": "Üstel ve Logaritmik Fonksiyonlar", "konular": ["Üstel Fonksiyon", "Logaritma", "Üstel ve Logaritmik Denklemler"] },
+    { "unite": "Diziler", "konular": ["Aritmetik Dizi", "Geometrik Dizi"] },
+    { "unite": "Limit ve Türev", "konular": ["Limit", "Süreklilik", "Türev", "Türevin Uygulamaları"] },
+    { "unite": "İntegral", "konular": ["Belirsiz İntegral", "Belirli İntegral", "İntegralle Alan Hesabı"] },
+    { "unite": "AYT Geometri", "konular": ["Üçgenler", "Çokgenler ve Dörtgenler", "Çember ve Daire", "Noktanın ve Doğrunun Analitiği", "Çemberin Analitiği", "Dönüşümler", "Katı Cisimler"] }
+  ],
+  "yksBilgi": {
+    "tytBolumler": [
+      { "ad": "Türkçe", "soru": 40 },
+      { "ad": "Sosyal Bilimler", "soru": 20 },
+      { "ad": "Temel Matematik", "soru": 40 },
+      { "ad": "Fen Bilimleri", "soru": 20 }
+    ],
+    "aytMatematikSoru": 40,
+    "netKurali": "Net = Doğru − (Yanlış ÷ 4). Dört yanlış bir doğruyu götürür, boş bırakılan soru neti etkilemez. ÖSYM kılavuzu 3.10.1'e göre ham puan, doğru sayısından yanlış sayısının dörtte biri çıkarılarak bulunur. Her test ayrı hesaplanır.",
+    "notlar": [
+      "TYT toplam 120 soru, 165 dakika. AYT dört testten oluşur (her biri 40 soru, toplam 160), 180 dakika. Süreler ikincil kaynaklardan alındı.",
+      "TYT Sosyal Bilimler alt dağılımı yaygın olarak Tarih 5, Coğrafya 5, Felsefe 5, Din Kültürü veya ek felsefe 5 şeklinde verilir. Resmî kılavuzdan doğrulanamadı.",
+      "TYT Fen Bilimleri: Fizik 7, Kimya 7, Biyoloji 6 (ikincil kaynak).",
+      "Geometri soruları ayrı bir test değildir, TYT Temel Matematik ve AYT Matematik testlerinin içindedir. Yayınevi analizlerine göre AYT Matematik'te yaklaşık 30 matematik ve 10 geometri sorusu bulunur (resmî değil).",
+      "AYT alt testleri (ÖSYM 2026-YKS Sayısal Bilgiler): TDE 24, Tarih-1 10, Coğrafya-1 6; Tarih-2 11, Coğrafya-2 11, Felsefe Grubu 12, DKAB veya Ek Felsefe 6; Fizik 14, Kimya 13, Biyoloji 13.",
+      "İptal edilen sorular geçerli soru sayısını düşürür. 2026'da AYT Matematik'in geçerli soru sayısı 39, TDE'ninki 23 olarak yayımlandı. Bu yüzden uygulamada test başına soru sayısı düzenlenebilir olmalı.",
+      "LGS'de kural farklıdır: 3 yanlış 1 doğruyu götürür. YKS ile karıştırılmamalı.",
+      "2027-YKS (ÖSYM): TYT 19 Haziran 2027 Cumartesi, AYT ve YDT 20 Haziran 2027 Pazar. Başvurular 4 Şubat – 2 Mart 2027, sonuçlar 21 Temmuz 2027.",
+      "2027-YKS kılavuzu Aralık 2026 itibarıyla bulunamadı. Soru sayıları kılavuz yayımlanınca teyit edilmeli.",
+      "YKS puanı yalnızca netten oluşmaz, standart puan ve OBP de hesaba girer. Uygulama yalnızca net hesaplamalı, puan tahmini yapmamalı."
+    ]
+  }
+}
