@@ -6,6 +6,8 @@ Adı, matematik öğretmeninin elinin altındaki araçtan geliyor. İlk adı "De
 
 Uygulama telefonda çalışan bir web uygulamasıdır (PWA): bir bağlantıyla açılır, ana ekrana eklenir, internet olmadan da çalışır. Hesap açmak gerekmez; bütün bilgiler yalnızca telefonda durur.
 
+**Canlı adres:** https://czhamza.github.io/pergel/ (Android'de Chrome ile açıp **Ana ekrana ekle**'ye dokunmak yeterli.)
+
 **Annenize verilecek belge:** [docs/kullanim-kilavuzu.md](docs/kullanim-kilavuzu.md) (ekran görüntülü, sade dille).
 
 ---
@@ -84,19 +86,13 @@ Tarayıcıda `http://localhost:5173` açılır. Aynı Wi-Fi'deki telefondan dene
 
 > Not: "Ana ekrana ekle" ve internetsiz çalışma yalnızca **https** adresinde (yayınlandıktan sonra) tam çalışır.
 
-## Telefona yayınlama (sizin yapmanız gereken)
+## Yayın
 
-Uygulamanın internette bir adresi olması gerekiyor. Ben hesap açmadım ve hiçbir yere yüklemedim. İki kolay yol:
+Uygulama GitHub Pages'te yayında: https://czhamza.github.io/pergel/
 
-**A) Netlify Drop (en kolayı, 2 dakika)**
-1. `npm run build` çalıştırın; `dist` klasörü oluşur.
-2. https://app.netlify.com/drop adresine girip `dist` klasörünü sürükleyip bırakın.
-3. Verilen `https://....netlify.app` adresini annenizin telefonunda Chrome ile açın, **Ana ekrana ekle** deyin.
+[.github/workflows/yayinla.yml](.github/workflows/yayinla.yml) ana dala (`master`) her gönderimde testleri çalıştırır, derler ve yayınlar. Elle tetiklemek için GitHub'da **Actions → Yayınla → Run workflow**.
 
-**B) GitHub Pages**
-1. Projeyi GitHub'da bir depoya yükleyin.
-2. Depo ayarlarında **Settings → Pages → Source: GitHub Actions** seçin.
-3. [.github/workflows/yayinla.yml](.github/workflows/yayinla.yml) her `main` gönderiminde uygulamayı derleyip yayınlar.
+Not: Pages ortamı (`github-pages`) yalnızca izin verilen dallardan yayın kabul eder; `master` bu listeye eklendi. Dal adı değişirse **Settings → Environments → github-pages** altından yeni dal eklenmeli.
 
 Adres herkese açık olsa bile kimse annenizin bilgilerini göremez: bilgiler sunucuda değil, yalnızca onun telefonunda durur.
 

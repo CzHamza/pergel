@@ -14,7 +14,7 @@ Bu uygulama özel ders defterinizin telefondaki hâlidir. Öğrencilerinizi, der
 
 Uygulamayı ana ekrana eklerseniz diğer uygulamalar gibi tek dokunuşla açılır.
 
-1. Size gönderilen bağlantıyı **Chrome** ile açın.
+1. Size gönderilen bağlantıyı (**czhamza.github.io/pergel**) **Chrome** ile açın.
 2. Açılan ilk ekranda mavi **Ana ekrana ekle** düğmesine dokunun.
 3. Çıkan pencerede **Yükle**'ye dokunun.
 
