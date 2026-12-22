@@ -1,6 +1,8 @@
-import { useMemo } from 'react';
-import { HandCoins, MessageCircle, Printer } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { HandCoins, MessageCircle, Pencil, Printer } from 'lucide-react';
 import { Baslik } from '../components/Iskelet';
+import { OdemePenceresi } from '../components/OdemePenceresi';
+import { iletisim } from '../domain/ogrenci';
 import { useDepo } from '../store/depo';
 import { ogrenciHesabi } from '../domain/hesap';
 import { dersOlaylari } from '../domain/program';
@@ -8,7 +10,7 @@ import { ayAdi, ayAnahtari, bugun, kisaTarih, toplamSaatYazi } from '../lib/tari
 import { tl } from '../lib/para';
 import { git } from '../lib/rota';
 import { whatsappLinki } from '../lib/telefon';
-import { whatsappAc } from '../lib/paylas';
+import { whatsappAc, yazdir } from '../lib/paylas';
 import { hesapOzetiMesaji } from '../domain/mesajlar';
 import { adinin } from '../lib/turkce';
 
@@ -16,6 +18,7 @@ import { adinin } from '../lib/turkce';
 export function HesapDokumu({ id }: { id: string }) {
   const veri = useDepo((s) => s.veri);
   const bugunT = bugun();
+  const [duzenlenen, setDuzenlenen] = useState<string | null>(null);
   const o = veri.ogrenciler.find((x) => x.id === id);
   const h = useMemo(() => (o ? ogrenciHesabi(veri, o.id, bugunT) : null), [veri, o, bugunT]);
 
@@ -36,7 +39,7 @@ export function HesapDokumu({ id }: { id: string }) {
 
   const buAy = ayAnahtari(bugunT);
   const buAyDersleri = dersOlaylari(veri, `${buAy}-01`, bugunT, bugunT).filter((d) => d.ogrenciId === o.id && d.tur === 'ders' && d.durum === 'yapildi');
-  const tel = o.veliTelefon || o.telefon;
+  const kisi = iletisim(o);
 
   const mesaj = () =>
     hesapOzetiMesaji({
@@ -92,6 +95,11 @@ export function HesapDokumu({ id }: { id: string }) {
                     <td>
                       {s.aciklama}
                       <div className="ipucu">{kisaTarih(s.tarih, bugunT)}</div>
+                      {s.odemeId && (
+                        <button type="button" className="dugme dugme--sade dugme--kucuk yazdirma" style={{ marginTop: '0.375rem' }} onClick={() => setDuzenlenen(s.odemeId!)} aria-label={`${kisaTarih(s.tarih, bugunT)} tarihli ${tl(s.alacak)} ödemeyi düzelt`}>
+                          <Pencil aria-hidden /> Düzelt
+                        </button>
+                      )}
                     </td>
                     <td className={`sayi ${s.alacak ? 'alacak' : ''}`}>{tl(s.alacak || s.borc)}</td>
                     <td className={`sayi ${s.bakiye > 0.009 ? 'borc' : ''}`}>{tl(s.bakiye)}</td>
@@ -109,25 +117,21 @@ export function HesapDokumu({ id }: { id: string }) {
           <button type="button" className="dugme dugme--ana dugme--tam" onClick={() => git(`/odeme-al/${o.id}`)}>
             <HandCoins aria-hidden /> Ödeme aldım
           </button>
-          {tel && whatsappLinki(tel, '') && (
-            <button type="button" className="dugme dugme--whatsapp dugme--tam" onClick={() => whatsappAc(whatsappLinki(tel, mesaj())!)}>
-              <MessageCircle aria-hidden /> Bu ayın özetini veliye gönder
+          {kisi && (
+            <button type="button" className="dugme dugme--whatsapp dugme--tam" onClick={() => whatsappAc(whatsappLinki(kisi.telefon, mesaj())!)}>
+              <MessageCircle aria-hidden /> Bu ayın özetini {kisi.kimeYazi.toLocaleLowerCase('tr-TR')} gönder
             </button>
           )}
           <button
             type="button"
             className="dugme dugme--ikincil dugme--tam"
-            onClick={() => {
-              const eski = document.title;
-              document.title = `${o.ad} hesap dökümü ${bugunT}`;
-              window.print();
-              document.title = eski;
-            }}
+            onClick={() => yazdir(`${o.ad} hesap dökümü ${bugunT}`)}
           >
             <Printer aria-hidden /> Yazdır / PDF olarak kaydet
           </button>
         </div>
       </main>
+      <OdemePenceresi odemeId={duzenlenen} onKapat={() => setDuzenlenen(null)} />
     </>
   );
 }

@@ -4,7 +4,7 @@ import { Baslik, BosDurum } from '../components/Iskelet';
 import { useDepo, islemler } from '../store/depo';
 import { dersOlaylari, gununDersleri, haftalikYuk, iptalMi, telafiBekleyenler, type DersOlayi } from '../domain/program';
 import { tumHesaplar } from '../domain/hesap';
-import { bitisSaati, bugun, dakikaya, gunEkle, goreceliGun, simdikiDakika, sureYazi, toplamSaatYazi, uzunTarih } from '../lib/tarih';
+import { bitisSaati, bugun, dakikaya, gunEkle, gunFarki, goreceliGun, isoTarih, simdikiDakika, sureYazi, toplamSaatYazi, uzunTarih } from '../lib/tarih';
 import { DersPenceresi } from '../components/DersPenceresi';
 import { EkDersPenceresi } from '../components/EkDersPenceresi';
 import { DurumRozeti } from '../components/DurumRozeti';
@@ -41,8 +41,20 @@ export function Bugun() {
   const aktifOgrenci = veri.ogrenciler.filter((o) => !o.ayrilisTarihi).length;
   const paketiBitenler = hesaplar.filter((h) => h.paket && h.paket.kalan === 0 && h.paket.paketSayisi > 0);
   const borclular = hesaplar.filter((h) => h.bakiye > 0.009);
-  const yedekGerekli =
-    aktifOgrenci > 0 && !veri.ayarlar.ornekVeri && (!veri.ayarlar.sonYedek || veri.ayarlar.sonYedek.slice(0, 10) < gunEkle(bugunT, -7));
+  /** Son yedeğin üzerinden geçen gün; hiç alınmadıysa null */
+  const yedekGunu = veri.ayarlar.sonYedek ? gunFarki(isoTarih(new Date(veri.ayarlar.sonYedek)), bugunT) : null;
+  const yedekGerekli = aktifOgrenci > 0 && !veri.ayarlar.ornekVeri && (yedekGunu === null || yedekGunu > 7);
+
+  // Otomatik "yapıldı" kapalıysa işaretlenmeyen dersler borca yazılmaz: unutulmasın diye burada sorulur
+  const isaretsiz = useMemo(
+    () =>
+      veri.ayarlar.otomatikYapildi
+        ? []
+        : dersOlaylari(veri, gunEkle(bugunT, -60), gunEkle(bugunT, -1), bugunT)
+            .filter((o) => o.durum === 'planli')
+            .reverse(),
+    [veri, bugunT],
+  );
 
   // Bugünden sonra ilk ders günü (bugün dersi yoksa göstermek için)
   const sonrakiDersGunu = useMemo(() => {
@@ -177,6 +189,29 @@ export function Bugun() {
           </div>
         )}
 
+        {isaretsiz.length > 0 && (
+          <section className="bolum" aria-labelledby="isaretsiz-baslik">
+            <h2 id="isaretsiz-baslik">İşaretlenmeyen {isaretsiz.length} ders var</h2>
+            <p className="ipucu" style={{ marginBottom: '0.5rem' }}>İşaretlenene kadar ücreti borca eklenmez. Dokunun, yapılıp yapılmadığını seçin.</p>
+            <ul className="liste">
+              {isaretsiz.slice(0, 5).map((o) => (
+                <li key={o.anahtar}>
+                  <button type="button" className="satir-dugme" onClick={() => setSecili({ olay: o })}>
+                    <span className="satir__govde">
+                      <span className="satir__ad" style={{ display: 'block' }}>{ogr(o.ogrenciId)?.ad}</span>
+                      <span className="satir__alt" style={{ display: 'block' }}>
+                        {goreceliGun(o.tarih, bugunT)} {o.saat}
+                      </span>
+                    </span>
+                    <DurumRozeti olay={o} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {isaretsiz.length > 5 && <p className="ipucu" style={{ marginTop: '0.5rem' }}>Bunları işaretledikçe diğer {isaretsiz.length - 5} ders de burada görünür.</p>}
+          </section>
+        )}
+
         {/* Uyarılar: yalnızca dikkat gereken şeyler */}
         {telafi.length > 0 && (
           <button type="button" className="uyari uyari--sari" onClick={() => git('/telafi')}>
@@ -224,7 +259,7 @@ export function Bugun() {
             <Save aria-hidden />
             <span>
               <span className="uyari__baslik">Yedek alma zamanı</span>
-              {veri.ayarlar.sonYedek ? 'Son yedeğin üzerinden 2 hafta geçti.' : 'Henüz hiç yedek almadınız.'} Telefonunuz bozulursa bilgiler kaybolmasın.
+              {yedekGunu === null ? 'Henüz hiç yedek almadınız.' : `Son yedeğin üzerinden ${yedekGunu} gün geçti.`} Telefonunuz bozulursa bilgiler kaybolmasın.
             </span>
           </button>
         )}

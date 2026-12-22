@@ -1,5 +1,6 @@
-import type { Deneme, HaftalikHedef, HHMM, ISODate, Ogrenci } from './types';
-import { GUN_ADLARI, haftaninGunu, kisaTarih, uzunTarih } from '../lib/tarih';
+import type { Deneme, DersTuru, HaftalikHedef, HHMM, ISODate, Ogrenci } from './types';
+import { bugun, gunFarki, GUN_ADLARI, haftaninGunu, kisaTarih, uzunTarih } from '../lib/tarih';
+import { iletisim } from './ogrenci';
 import { tl } from '../lib/para';
 import { netYazi, toplamNet } from './kocluk';
 import type { CalismaAraligi } from './program';
@@ -10,9 +11,21 @@ import { adinin, saate, saattekiDers } from '../lib/turkce';
  * Öğretmen göndermeden önce WhatsApp'ta metni değiştirebilir.
  */
 
-const selam = (o: Ogrenci) => (o.veliAdi ? `Merhaba ${o.veliAdi},` : 'Merhaba,');
 const imza = (ogretmen: string) => (ogretmen ? `\n\n${ogretmen}` : '');
 const ilkAd = (ad: string) => ad.trim().split(/\s+/)[0] ?? ad;
+/** Veli numarası yoksa mesaj öğrencinin kendisine gider; ondan üçüncü kişi gibi söz edilmez */
+const ogrenciyeMi = (o: Ogrenci) => iletisim(o)?.kime === 'ogrenci';
+const selam = (o: Ogrenci) =>
+  ogrenciyeMi(o) ? `Merhaba ${ilkAd(o.ad)},` : o.veliAdi ? `Merhaba ${o.veliAdi},` : 'Merhaba,';
+
+/** 'Bugün' / 'Dün' / 'Yarın' ya da '8 Aralık Salı günü' */
+function hangiGun(t: ISODate, bugunT: ISODate): string {
+  const fark = gunFarki(bugunT, t);
+  if (fark === 0) return 'Bugün';
+  if (fark === -1) return 'Dün';
+  if (fark === 1) return 'Yarın';
+  return `${uzunTarih(t)} günü`;
+}
 
 /** Mesajın sonuna günün saatine uygun iyi dilek */
 function iyiDilek(saat = new Date().getHours()): string {
@@ -25,10 +38,19 @@ export function dersSonrasiMesaji(p: {
   konu?: string;
   odev?: string;
   not?: string;
+  /** Dersin günü; verilmezse bugün */
+  tarih?: ISODate;
+  tur?: DersTuru;
+  bugunT?: ISODate;
   /** Mesajın yazıldığı saat (0-23); verilmezse şimdiki saat */
   saat?: number;
 }): string {
-  const satirlar = [selam(p.ogrenci), `Bugün ${ilkAd(p.ogrenci.ad)} ile dersimizi yaptık.`];
+  const bugunT = p.bugunT ?? bugun();
+  const kiminle = ogrenciyeMi(p.ogrenci) ? '' : ` ${ilkAd(p.ogrenci.ad)} ile`;
+  const satirlar = [
+    selam(p.ogrenci),
+    `${hangiGun(p.tarih ?? bugunT, bugunT)}${kiminle} ${p.tur === 'kocluk' ? 'koçluk görüşmemizi' : 'dersimizi'} yaptık.`,
+  ];
   if (p.konu) satirlar.push(`İşlediğimiz konu: ${p.konu}`);
   if (p.odev) satirlar.push(`Ödevi: ${p.odev}`);
   if (p.not) satirlar.push(p.not);
@@ -40,7 +62,7 @@ export function odemeHatirlatmaMesaji(p: { ogrenci: Ogrenci; ogretmen: string; t
   return (
     [
       selam(p.ogrenci),
-      `${adinin(ilkAd(p.ogrenci.ad))} ders ücretiyle ilgili küçük bir hatırlatma yapmak istedim.`,
+      `${ogrenciyeMi(p.ogrenci) ? 'Ders' : `${adinin(ilkAd(p.ogrenci.ad))} ders`} ücretiyle ilgili küçük bir hatırlatma yapmak istedim.`,
       `Ödenmemiş tutar: ${tl(p.tutar)}${p.aciklama ? ` (${p.aciklama})` : ''}`,
       'Müsait olduğunuzda gönderebilirseniz sevinirim. Teşekkür ederim.',
     ].join('\n') + imza(p.ogretmen)
@@ -86,12 +108,11 @@ export function dersIptalMesaji(p: { ogrenci: Ogrenci; ogretmen: string; tarih: 
   );
 }
 
-export function dersHatirlatmaMesaji(p: { ogrenci: Ogrenci; ogretmen: string; tarih: ISODate; saat: HHMM }): string {
-  const gun = GUN_ADLARI[haftaninGunu(p.tarih)];
+export function dersHatirlatmaMesaji(p: { ogrenci: Ogrenci; ogretmen: string; tarih: ISODate; saat: HHMM; bugunT?: ISODate }): string {
   return (
     [
-      `Merhaba ${ilkAd(p.ogrenci.ad)},`,
-      `${gun} saat ${saattekiDers(p.saat)} dersimizi hatırlatmak istedim. Görüşmek üzere.`,
+      selam(p.ogrenci),
+      `${hangiGun(p.tarih, p.bugunT ?? bugun())} saat ${saattekiDers(p.saat)} dersimizi hatırlatmak istedim. Görüşmek üzere.`,
     ].join('\n') + imza(p.ogretmen)
   );
 }
@@ -104,7 +125,10 @@ export function haftalikKoclukRaporu(p: {
   hedefler: HaftalikHedef[];
   not?: string;
 }): string {
-  const satirlar = [selam(p.ogrenci), `${adinin(ilkAd(p.ogrenci.ad))} bu haftaki koçluk özeti:`];
+  const satirlar = [
+    selam(p.ogrenci),
+    ogrenciyeMi(p.ogrenci) ? 'Bu haftaki koçluk özeti:' : `${adinin(ilkAd(p.ogrenci.ad))} bu haftaki koçluk özeti:`,
+  ];
   if (p.sonDeneme) {
     const son = toplamNet(p.sonDeneme);
     let deneme = `• Son deneme (${p.sonDeneme.tur}, ${kisaTarih(p.sonDeneme.tarih)}): ${netYazi(son)} net`;
@@ -151,7 +175,10 @@ export function hesapOzetiMesaji(p: {
   tarihler: string[];
   bakiye: number;
 }): string {
-  const satirlar = [selam(p.ogrenci), `${adinin(ilkAd(p.ogrenci.ad))} ${p.ayAdi} ayı ders özeti:`];
+  const satirlar = [
+    selam(p.ogrenci),
+    `${ogrenciyeMi(p.ogrenci) ? '' : `${adinin(ilkAd(p.ogrenci.ad))} `}${p.ayAdi} ayı ders özeti:`,
+  ];
   if (p.dersSayisi > 0) {
     satirlar.push(`• Yapılan ders: ${p.dersSayisi} (${p.saatYazi})`);
     if (p.tarihler.length) satirlar.push(`• Tarihler: ${p.tarihler.join(', ')}`);

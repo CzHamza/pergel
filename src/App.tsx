@@ -30,9 +30,18 @@ interface Eslesme {
   sekme: string | null;
 }
 
+/** Bozuk yazılmış adres (ör. '%') uygulamayı düşürmesin */
+function coz(parca: string): string {
+  try {
+    return decodeURIComponent(parca);
+  } catch {
+    return parca;
+  }
+}
+
 /** Yolu ekrana çevirir. Tanınmayan yol için null döner. */
 function eslestir(yol: string): Eslesme | null {
-  const p = yol.split('?')[0].split('/').filter(Boolean).map(decodeURIComponent);
+  const p = yol.split('?')[0].split('/').filter(Boolean).map(coz);
   const [a, b, c, d] = p;
   const tek = (ekran: ReactNode, sekme: string | null = null): Eslesme => ({ ekran, sekme });
 
@@ -62,7 +71,7 @@ function eslestir(yol: string): Eslesme | null {
       if (!b) return tek(<Kocluk />, '/kocluk');
       if (c === 'deneme-ekle') return tek(<DenemeFormu key={`y-${b}-${d}`} ogrenciId={b} tur={d} />);
       if (c === 'deneme' && d) return tek(<DenemeFormu key={`d-${d}`} ogrenciId={b} denemeId={d} />);
-      return tek(<KoclukOgrenci key={b} id={b} bolum={c} />);
+      return tek(<KoclukOgrenci key={b} id={b} bolum={c} tur={d === 'AYT' ? 'AYT' : 'TYT'} />);
     case 'ayarlar':
       if (b === 'takvim') return tek(<TakvimeEkle />);
       return b ? null : tek(<Ayarlar />);
@@ -84,11 +93,20 @@ function useGuncelleme() {
   useEffect(() => {
     if (import.meta.env.DEV || !('serviceWorker' in navigator)) return;
     let iptal = false;
+    let kayit: ServiceWorkerRegistration | undefined;
+    // Telefonda uygulama günlerce arka planda açık kalabilir: her dönüşte yeni sürüm var mı bakılır
+    const denetle = () => {
+      if (document.visibilityState === 'visible') kayit?.update().catch(() => {});
+    };
+    document.addEventListener('visibilitychange', denetle);
     import('virtual:pwa-register')
       .then(({ registerSW }) => {
         if (iptal) return;
         const yenile = registerSW({
           onNeedRefresh: () => setGuncelle(() => () => void yenile(true)),
+          onRegisteredSW: (_adres, r) => {
+            kayit = r;
+          },
         });
       })
       .catch(() => {
@@ -96,6 +114,7 @@ function useGuncelleme() {
       });
     return () => {
       iptal = true;
+      document.removeEventListener('visibilitychange', denetle);
     };
   }, []);
   return guncelle;
@@ -113,8 +132,14 @@ export function App() {
 
   useEffect(() => {
     kayitHatasiDinle((mesaj) => useDepo.getState().bildir(mesaj, 'hata'));
-    gunlukOtomatikYedek(useDepo.getState().veri);
     void kaliciDepolamaIste();
+    // Uygulama kapatılmadan günlerce açık kalırsa da her günün yedeği alınsın
+    const yedekle = () => {
+      if (document.visibilityState === 'visible') gunlukOtomatikYedek(useDepo.getState().veri);
+    };
+    yedekle();
+    document.addEventListener('visibilitychange', yedekle);
+    return () => document.removeEventListener('visibilitychange', yedekle);
   }, []);
 
   const eslesme = eslestir(yol);

@@ -15,7 +15,7 @@ export function Karsilama() {
   const kurulmamis = telefonMu() && !kuruluMu();
 
   const basla = () => {
-    islemler.ayarlariGuncelle({ ogretmenAdi: ad.trim(), ilkKurulumTamam: true }, 'Hoş geldiniz', true);
+    islemler.ayarlariSessizceYaz({ ogretmenAdi: ad.trim(), ilkKurulumTamam: true });
     git('/ogrenci-ekle', { degistir: true });
   };
 

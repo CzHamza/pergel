@@ -15,9 +15,10 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Baslik, BosDurum } from '../components/Iskelet';
-import { sinifYazi } from '../components/OgrenciSecici';
+import { iletisim, sinifYazi } from '../domain/ogrenci';
+import { ayrilincaKapananSaatler } from '../domain/donemler';
 import { useYardim } from '../components/Yardim';
-import { onayIste } from '../components/Onay';
+import { onayIste, secimIste } from '../components/Onay';
 import { DersPenceresi } from '../components/DersPenceresi';
 import { EkDersPenceresi } from '../components/EkDersPenceresi';
 import { DurumRozeti } from '../components/DurumRozeti';
@@ -68,6 +69,22 @@ export function OgrenciDetay({ id }: { id: string }) {
   }
 
   const veliTel = o.veliTelefon;
+  const kisi = iletisim(o);
+
+  const geriDondu = async () => {
+    const saatler = ayrilincaKapananSaatler(veri, o.id);
+    let saatleriAc: boolean | null = false;
+    if (saatler.length) {
+      saatleriAc = await secimIste({
+        baslik: 'Ders saatleri aynı mı?',
+        metin: `Ayrılmadan önceki saatleri: ${saatler.map((s) => `${GUN_ADLARI[s.gun]} ${s.saat}`).join(', ')}. Bugünden itibaren yeniden başlasın mı?`,
+        evet: 'Evet, aynı saatlerde',
+        hayir: 'Hayır, saatleri sonra gireceğim',
+      });
+      if (saatleriAc === null) return;
+    }
+    islemler.ogrenciGeriDondu(o.id, saatleriAc);
+  };
   const gelecek = dersler.filter((d) => d.tarih >= bugunT).reverse().slice(0, 3);
   const gecmis = dersler.filter((d) => d.tarih < bugunT);
   const gosterilenGecmis = tumDersler ? gecmis : gecmis.slice(0, 6);
@@ -113,8 +130,7 @@ export function OgrenciDetay({ id }: { id: string }) {
               )}
             </div>
             <p className="ipucu" style={{ marginTop: '0.5rem' }}>
-              {o.veliAdi ? `Veli: ${o.veliAdi}` : ''}
-              {veliTel ? ` · ${telefonGoster(veliTel)}` : ''}
+              {[o.veliAdi && `Veli: ${o.veliAdi}`, veliTel && telefonGoster(veliTel), o.telefon && `Öğrenci: ${telefonGoster(o.telefon)}`].filter(Boolean).join(' · ')}
             </p>
           </section>
         )}
@@ -154,11 +170,11 @@ export function OgrenciDetay({ id }: { id: string }) {
               <button type="button" className="dugme dugme--ikincil dugme--tam" onClick={() => git(`/ogrenci/${o.id}/hesap`)}>
                 <FileText aria-hidden /> Hesap dökümü
               </button>
-              {h.bakiye > 0.009 && veliTel && whatsappLinki(veliTel, '') && (
+              {h.bakiye > 0.009 && kisi && (
                 <button
                   type="button"
                   className="dugme dugme--whatsapp dugme--tam"
-                  onClick={() => whatsappAc(whatsappLinki(veliTel, odemeHatirlatmaMesaji({ ogrenci: o, ogretmen: veri.ayarlar.ogretmenAdi, tutar: h.bakiye }))!)}
+                  onClick={() => whatsappAc(whatsappLinki(kisi.telefon, odemeHatirlatmaMesaji({ ogrenci: o, ogretmen: veri.ayarlar.ogretmenAdi, tutar: h.bakiye }))!)}
                 >
                   <MessageCircle aria-hidden /> Nazikçe ödeme hatırlat
                 </button>
@@ -179,7 +195,7 @@ export function OgrenciDetay({ id }: { id: string }) {
             <ul className="liste">
               {program.map((s) => (
                 <li key={s.id}>
-                  <button type="button" className="satir-dugme" onClick={() => setSatir(s)}>
+                  <button type="button" className="satir-dugme" onClick={() => setSatir(s)} disabled={!!o.ayrilisTarihi}>
                     <span className="satir__govde">
                       <span className="satir__ad" style={{ display: 'block' }}>
                         {GUN_ADLARI[s.gun]} {s.saat}
@@ -313,7 +329,7 @@ export function OgrenciDetay({ id }: { id: string }) {
             </button>
           ) : (
             <>
-              <button type="button" className="dugme dugme--ikincil dugme--tam" onClick={() => islemler.ogrenciGeriDondu(o.id)}>
+              <button type="button" className="dugme dugme--ikincil dugme--tam" onClick={geriDondu}>
                 <RotateCcw aria-hidden /> Öğrenci geri döndü
               </button>
               <button

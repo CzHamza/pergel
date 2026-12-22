@@ -97,9 +97,12 @@ export function useYardim(konu: YardimKonusu): { ac: () => void; pencere: ReactN
           <button type="button" className="dugme dugme--ana dugme--tam" onClick={() => setAcik(false)}>
             Anladım
           </button>
-          <button type="button" className="dugme dugme--sade dugme--tam" onClick={() => git('/yardim')}>
-            Bütün sorular ve cevaplar
-          </button>
+          {/* Öğrenci eklerken başka sayfaya geçmek yazılanları silerdi */}
+          {konu !== 'yeniOgrenci' && (
+            <button type="button" className="dugme dugme--sade dugme--tam" onClick={() => git('/yardim')}>
+              Bütün sorular ve cevaplar
+            </button>
+          )}
         </div>
       </Pencere>
     ),

@@ -1,8 +1,8 @@
 import type { ISODate, Ogrenci, Ucret, Veri } from './types';
 import { aylikTahakkuklar, aylikUcretDilimleri, koclukDilimleri, ogrenciKesintileri, ucretDonemiSirasi, ucretDonemleri, ucretTarihte } from './donemler';
+import { ODEME_YONTEMLERI } from './odeme';
 import { dersOlaylari, iptalMi, type DersOlayi } from './program';
-import { ayAdi, ayAnahtari, ayEkle, kisaTarih, toplamSaatYazi } from '../lib/tarih';
-import { tl } from '../lib/para';
+import { ayAdi, ayAnahtari, ayEkle, gunEkle, kisaTarih, toplamSaatYazi } from '../lib/tarih';
 
 export type HesapSatirTuru = 'ders' | 'aylik' | 'paket' | 'kocluk' | 'odeme';
 
@@ -14,6 +14,8 @@ export interface HesapSatiri {
   /** Öğrencinin yaptığı ödeme */
   alacak: number;
   tur: HesapSatirTuru;
+  /** Ödeme satırıysa ödemenin id'si (düzeltmek için) */
+  odemeId?: string;
 }
 
 export interface PaketDurumu {
@@ -55,13 +57,8 @@ function ucretleDersUcreti(u: Ucret, sureDk: number): number {
   return 0;
 }
 
-/** Başlangıçtan itibaren her ay aynı gün işlenen aylık ücret tarihleri (bitiş dahil) */
-export function aylikTahakkukTarihleri(baslangic: ISODate, bitis: ISODate): ISODate[] {
-  return aylikTahakkuklar([{ bas: baslangic, tutar: 1 }], [], bitis).map((x) => x.tarih);
-}
-
-export function ogrenciHesabi(veri: Veri, ogrenciId: string, bugunT: ISODate): OgrenciHesabi {
-  const ogrenci = veri.ogrenciler.find((o) => o.id === ogrenciId);
+export function ogrenciHesabi(tumVeri: Veri, ogrenciId: string, bugunT: ISODate): OgrenciHesabi {
+  const ogrenci = tumVeri.ogrenciler.find((o) => o.id === ogrenciId);
   const bos: OgrenciHesabi = {
     ogrenciId,
     toplamTahakkuk: 0,
@@ -70,6 +67,13 @@ export function ogrenciHesabi(veri: Veri, ogrenciId: string, bugunT: ISODate): O
     satirlar: [],
   };
   if (!ogrenci) return bos;
+  // Yalnızca bu öğrencinin kayıtları: her öğrenci için bütün programı gezmek yıllar geçtikçe yavaşlatır
+  const veri: Veri = {
+    ...tumVeri,
+    ogrenciler: [ogrenci],
+    program: tumVeri.program.filter((s) => s.ogrenciId === ogrenciId),
+    dersler: tumVeri.dersler.filter((d) => d.ogrenciId === ogrenciId),
+  };
 
   const sonGun =
     ogrenci.ayrilisTarihi && ogrenci.ayrilisTarihi < bugunT ? ogrenci.ayrilisTarihi : bugunT;
@@ -80,7 +84,7 @@ export function ogrenciHesabi(veri: Veri, ogrenciId: string, bugunT: ISODate): O
   const dersler =
     ilkGun <= sonGun
       ? dersOlaylari(veri, ilkGun, sonGun, bugunT).filter(
-          (o) => o.ogrenciId === ogrenciId && ucretliDersMi(o),
+          ucretliDersMi,
         )
       : [];
 
@@ -179,14 +183,15 @@ export function ogrenciHesabi(veri: Veri, ogrenciId: string, bugunT: ISODate): O
     });
   }
 
-  const odemeler = veri.odemeler.filter((o) => o.ogrenciId === ogrenciId);
+  const odemeler = tumVeri.odemeler.filter((o) => o.ogrenciId === ogrenciId);
   for (const o of odemeler) {
     satirlar.push({
       tarih: o.tarih,
-      aciklama: `Ödeme alındı (${o.yontem === 'nakit' ? 'nakit' : o.yontem === 'havale' ? 'havale/EFT' : 'diğer'})${o.not ? `: ${o.not}` : ''}`,
+      aciklama: `Ödeme alındı (${ODEME_YONTEMLERI[o.yontem].toLocaleLowerCase('tr-TR').replace('eft', 'EFT')})${o.not ? `: ${o.not}` : ''}`,
       borc: 0,
       alacak: o.tutar,
       tur: 'odeme',
+      odemeId: o.id,
     });
   }
 
@@ -258,8 +263,7 @@ export interface AylikRapor {
 /** ay: 'YYYY-MM' */
 export function aylikRapor(veri: Veri, ay: string, bugunT: ISODate): AylikRapor {
   const bas = `${ay}-01`;
-  const sonrakiAy = ayEkle(bas, 1);
-  const ayinSonu = gunOnce(sonrakiAy);
+  const ayinSonu = gunEkle(ayEkle(bas, 1), -1);
   const bitis = ayinSonu < bugunT ? ayinSonu : bugunT;
   const olaylar = bas <= bitis ? dersOlaylari(veri, bas, bitis, bugunT) : [];
 
@@ -325,23 +329,11 @@ export function aylikRapor(veri: Veri, ay: string, bugunT: ISODate): AylikRapor 
   };
 }
 
-function gunOnce(t: ISODate): ISODate {
-  const [y, m, g] = t.split('-').map(Number);
-  const d = new Date(y, m - 1, g - 1, 12);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
 /** Son n ayın anahtarları, en eskiden yeniye: ['2026-07', ..., '2026-12'] */
 export function sonAylar(bugunT: ISODate, n: number): string[] {
   const aylar: string[] = [];
   for (let i = n - 1; i >= 0; i--) aylar.push(ayAnahtari(ayEkle(`${bugunT.slice(0, 7)}-01`, -i)));
   return aylar;
-}
-
-/** Ödeme hatırlatma metni için kısa borç açıklaması */
-export function borcOzeti(h: OgrenciHesabi): string {
-  if (h.bakiye <= 0) return 'Borcu yok';
-  return `${tl(h.bakiye)} borcu var`;
 }
 
 export function sonOdemeYazi(h: OgrenciHesabi, bugunT: ISODate): string {

@@ -1,7 +1,7 @@
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
-import { UYGULAMA_ADI } from './src/lib/uygulama';
+import { UYGULAMA_ADI } from './src/lib/uygulama.ts';
 
 // Uygulama her yerde (GitHub Pages alt klasörü, Netlify, kendi bilgisayar) çalışsın diye
 // göreli yol kullanıyoruz.

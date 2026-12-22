@@ -240,7 +240,8 @@ export const SURE_SECENEKLERI = [
 
 export function SureSecici(p: { etiket?: string; deger: number; onDegis: (v: number) => void }) {
   const standart = SURE_SECENEKLERI.some((s) => s.deger === p.deger);
-  const [diger, setDiger] = useState(!standart);
+  const [baskaSecildi, setBaskaSecildi] = useState(false);
+  const diger = baskaSecildi || !standart;
   return (
     <div className="alan">
       <Secimler
@@ -248,9 +249,9 @@ export function SureSecici(p: { etiket?: string; deger: number; onDegis: (v: num
         secenekler={[...SURE_SECENEKLERI, { deger: -1, etiket: 'Başka' }]}
         deger={diger ? -1 : p.deger}
         onDegis={(v) => {
-          if (v === -1) setDiger(true);
+          if (v === -1) setBaskaSecildi(true);
           else {
-            setDiger(false);
+            setBaskaSecildi(false);
             p.onDegis(v);
           }
         }}
@@ -273,6 +274,8 @@ export function SureSecici(p: { etiket?: string; deger: number; onDegis: (v: num
 /** Tarih: hızlı seçim düğmeleri + telefonun takvimi */
 export function TarihAlani(p: { etiket: string; deger: string; onDegis: (v: string) => void; hizli?: 'gecmis' | 'gelecek' | 'yok'; hata?: string | null }) {
   const b = bugun();
+  // Klavyeyle yıl yazılırken ara değerler gelir (0002, 0020...); yıl tamamlanmadan dışarı verilmez
+  const [taslak, setTaslak] = useState<string | null>(null);
   const hizli =
     p.hizli === 'gecmis'
       ? [
@@ -306,8 +309,16 @@ export function TarihAlani(p: { etiket: string; deger: string; onDegis: (v: stri
             id={id}
             className="girdi"
             type="date"
-            value={p.deger}
-            onChange={(e) => e.target.value && p.onDegis(e.target.value)}
+            value={taslak ?? p.deger}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (!v) return;
+              if (v >= '2000-01-01' && v < '2100-01-01') {
+                setTaslak(null);
+                p.onDegis(v);
+              } else setTaslak(v);
+            }}
+            onBlur={() => setTaslak(null)}
             aria-describedby={describedBy}
             aria-invalid={invalid}
           />
@@ -332,6 +343,8 @@ export function Sayac(p: {
   const enAz = p.enAz ?? 0;
   const enCok = p.enCok ?? 9999;
   const sinirla = (v: number) => Math.min(enCok, Math.max(enAz, v));
+  // Yazarken kutu boş ya da en azın altında kalabilir; sınır, kutudan çıkınca uygulanır
+  const [taslak, setTaslak] = useState<string | null>(null);
   return (
     <div className="alan">
       <label htmlFor={id} className={p.etiketGizli ? 'gizli' : undefined}>
@@ -345,10 +358,18 @@ export function Sayac(p: {
           id={id}
           className="girdi"
           inputMode="numeric"
-          value={String(p.deger)}
+          value={taslak ?? String(p.deger)}
           onChange={(e) => {
-            const n = Number(e.target.value.replace(/\D/g, ''));
-            p.onDegis(Number.isFinite(n) ? sinirla(n) : enAz);
+            const rakam = e.target.value.replace(/\D/g, '').slice(0, 5);
+            const n = Number(rakam);
+            if (rakam && n >= enAz) {
+              setTaslak(null);
+              p.onDegis(sinirla(n));
+            } else setTaslak(rakam);
+          }}
+          onBlur={() => {
+            if (taslak !== null) p.onDegis(sinirla(Number(taslak)));
+            setTaslak(null);
           }}
           onFocus={(e) => e.target.select()}
         />

@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { ChevronRight, Search, UserPlus, Users } from 'lucide-react';
 import { Baslik, BosDurum } from '../components/Iskelet';
-import { BasHarf, sinifYazi } from '../components/OgrenciSecici';
+import { BasHarf } from '../components/OgrenciSecici';
+import { sinifYazi } from '../domain/ogrenci';
 import { useYardim } from '../components/Yardim';
 import { useDepo } from '../store/depo';
 import { aktifProgram } from '../domain/program';

@@ -1,14 +1,17 @@
 import { useMemo, useState } from 'react';
 import { Check, CircleCheck, MessageCircle } from 'lucide-react';
 import { Baslik } from '../components/Iskelet';
-import { MetinAlani, Secimler, TarihAlani, TutarAlani, tutarHatasi, ilkHatayaGit } from '../components/Alanlar';
+import { MetinAlani, Secimler, TarihAlani, TutarAlani, ilkHatayaGit } from '../components/Alanlar';
+import { YONTEM_SECENEKLERI } from '../components/OdemePenceresi';
+import { odemeTutariHatasi } from '../domain/odeme';
+import { iletisim } from '../domain/ogrenci';
 import { OgrenciListesiSecici } from '../components/OgrenciSecici';
 import { islemler, useDepo } from '../store/depo';
 import { ogrenciHesabi } from '../domain/hesap';
 import type { OdemeYontemi } from '../domain/types';
 import { bugun } from '../lib/tarih';
 import { tl, tutarOku, tutarYaz } from '../lib/para';
-import { geri, git } from '../lib/rota';
+import { geri, git, useGeriTusu } from '../lib/rota';
 import { whatsappLinki } from '../lib/telefon';
 import { whatsappAc } from '../lib/paylas';
 import { odemeAlindiMesaji } from '../domain/mesajlar';
@@ -28,12 +31,17 @@ export function OdemeAl({ ogrenciId }: { ogrenciId?: string }) {
   const [yontem, setYontem] = useState<OdemeYontemi>('nakit');
   const [not, setNot] = useState('');
   const [hataGoster, setHataGoster] = useState(false);
-  const [kaydedilen, setKaydedilen] = useState<{ tutar: number; tarih: string } | null>(null);
+  const [kaydedilenId, setKaydedilenId] = useState<string | null>(null);
+  // Kayıt "Geri al" ile silinirse form yeniden açılır
+  const kaydedilen = veri.odemeler.find((x) => x.id === kaydedilenId);
+  // Öğrenci listeden seçildiyse geri tuşu listeye döner
+  const listeyeDonulur = !ogrenciId && !!o && !kaydedilen;
+  useGeriTusu(listeyeDonulur, () => setSecilen(undefined));
 
-  const hata = tutarHatasi(tutar) ?? ((tutarOku(tutar) ?? 0) <= 0 ? 'Tutar sıfırdan büyük olmalı' : null);
+  const hata = odemeTutariHatasi(tutar);
 
   if (kaydedilen && o) {
-    const tel = o.veliTelefon || o.telefon;
+    const kisi = iletisim(o);
     const yeniHesap = ogrenciHesabi(veri, o.id, bugun());
     return (
       <>
@@ -53,13 +61,13 @@ export function OdemeAl({ ogrenciId }: { ogrenciId?: string }) {
             </p>
           </div>
           <div className="dugme-yigini">
-            {tel && whatsappLinki(tel, '') && (
+            {kisi && (
               <button
                 type="button"
                 className="dugme dugme--whatsapp dugme--tam"
-                onClick={() => whatsappAc(whatsappLinki(tel, odemeAlindiMesaji({ ogrenci: o, ogretmen: veri.ayarlar.ogretmenAdi, tutar: kaydedilen.tutar, tarih: kaydedilen.tarih }))!)}
+                onClick={() => whatsappAc(whatsappLinki(kisi.telefon, odemeAlindiMesaji({ ogrenci: o, ogretmen: veri.ayarlar.ogretmenAdi, tutar: kaydedilen.tutar, tarih: kaydedilen.tarih }))!)}
               >
-                <MessageCircle aria-hidden /> Veliye "ödemeyi aldım" yaz
+                <MessageCircle aria-hidden /> {kisi.kimeYazi} "ödemeyi aldım" yaz
               </button>
             )}
             <button type="button" className="dugme dugme--ana dugme--tam" onClick={() => geri('/odemeler')}>
@@ -69,7 +77,7 @@ export function OdemeAl({ ogrenciId }: { ogrenciId?: string }) {
               type="button"
               className="dugme dugme--ikincil dugme--tam"
               onClick={() => {
-                setKaydedilen(null);
+                setKaydedilenId(null);
                 setSecilen(undefined);
                 setTutar('');
                 setNot('');
@@ -119,13 +127,12 @@ export function OdemeAl({ ogrenciId }: { ogrenciId?: string }) {
       return;
     }
     const t = tutarOku(tutar)!;
-    islemler.odemeEkle({ ogrenciId: o.id, tarih, tutar: t, yontem, not: not.trim() || undefined }, o.ad);
-    setKaydedilen({ tutar: t, tarih });
+    setKaydedilenId(islemler.odemeEkle({ ogrenciId: o.id, tarih, tutar: t, yontem, not: not.trim() || undefined }, o.ad));
   };
 
   return (
     <>
-      <Baslik baslik="Ödeme aldım" alt={o.ad} geriYolu="/odemeler" />
+      <Baslik baslik="Ödeme aldım" alt={o.ad} geriYolu="/odemeler" onGeri={listeyeDonulur ? () => setSecilen(undefined) : undefined} />
       <main className="sayfa sayfa--sekmesiz">
         <div className="form">
           {h && (
@@ -146,18 +153,14 @@ export function OdemeAl({ ogrenciId }: { ogrenciId?: string }) {
             hata={hataGoster ? hata : null}
             ipucu={h && h.bakiye > 0 ? 'Kutuya borcun tamamını yazdık. Daha az ödediyse rakamı değiştirin.' : undefined}
           />
-          {h && h.bakiye > 0 && tutarOku(tutar) !== Math.round(h.bakiye) && (
+          {h && h.bakiye > 0 && tutarOku(tutar) !== h.bakiye && (
             <button type="button" className="dugme dugme--sade dugme--kucuk" onClick={() => setTutar(tutarYaz(h.bakiye))}>
               Borcun tamamını yaz ({tl(h.bakiye)})
             </button>
           )}
           <Secimler
             etiket="Nasıl ödedi?"
-            secenekler={[
-              { deger: 'nakit', etiket: 'Nakit' },
-              { deger: 'havale', etiket: 'Havale / EFT' },
-              { deger: 'diger', etiket: 'Diğer' },
-            ]}
+            secenekler={YONTEM_SECENEKLERI}
             deger={yontem}
             onDegis={setYontem}
             sutun="uclu"

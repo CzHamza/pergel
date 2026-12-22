@@ -7,6 +7,8 @@ export function waNumarasi(girdi: string | undefined): string | null {
   if (!girdi) return null;
   let rakam = girdi.replace(/\D/g, '');
   if (rakam.startsWith('00')) rakam = rakam.slice(2);
+  // '+90 0532 ...' gibi hem ülke kodu hem sıfırla yazılmış
+  if (rakam.length === 13 && rakam.startsWith('900')) rakam = `90${rakam.slice(3)}`;
   if (rakam.length === 10 && rakam.startsWith('5')) rakam = `90${rakam}`;
   else if (rakam.length === 11 && rakam.startsWith('0')) rakam = `90${rakam.slice(1)}`;
   if (rakam.length === 12 && rakam.startsWith('90')) return rakam;

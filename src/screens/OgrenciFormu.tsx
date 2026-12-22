@@ -7,12 +7,13 @@ import { useYardim } from '../components/Yardim';
 import { islemler, useDepo } from '../store/depo';
 import type { DersTuru, Gun, Ogrenci, SinavAlani, Sinif, Ucret, UcretTipi } from '../domain/types';
 import { ayniUcret, koclukGuncellemesi, ucretDegisikligi } from '../domain/donemler';
-import { bugun, GUN_ADLARI, sureYazi } from '../lib/tarih';
-import { tl, tutarOku } from '../lib/para';
+import { bugun, dakikaya, GUN_ADLARI, sureYazi } from '../lib/tarih';
+import { tl, tutarOku, tutarYaz } from '../lib/para';
 import { waNumarasi } from '../lib/telefon';
-import { geri, git } from '../lib/rota';
+import { geri, git, useGeriTusu } from '../lib/rota';
 import { programCakismasi } from '../domain/program';
-import { ALAN_ADLARI } from '../domain/kocluk';
+import { ALAN_ADLARI, netYazi } from '../domain/kocluk';
+import { sinifYazi } from '../domain/ogrenci';
 
 export const OGRENCI_RENKLERI = ['#2446A6', '#0F766E', '#9333EA', '#B45309', '#BE185D', '#1D4ED8', '#047857', '#7C2D12', '#4338CA', '#A21CAF', '#0E7490', '#9A3412'];
 
@@ -22,6 +23,14 @@ interface YeniSaat {
   sureDk: number;
   tur: DersTuru;
 }
+
+const saateGore = (a: YeniSaat, b: YeniSaat) => a.gun - b.gun || a.saat.localeCompare(b.saat);
+
+/** Aynı öğrencinin iki dersi üst üste binmesin: ikisi de ücretlenirdi */
+const cakisanSaat = (saatler: YeniSaat[], t: YeniSaat) =>
+  saatler.find((x) => x.gun === t.gun && dakikaya(x.saat) < dakikaya(t.saat) + t.sureDk && dakikaya(t.saat) < dakikaya(x.saat) + x.sureDk);
+
+const cakismaYazi = (x: YeniSaat) => `Bu öğrenciye ${GUN_ADLARI[x.gun]} ${x.saat} dersini zaten eklediniz`;
 
 interface Form {
   ad: string;
@@ -91,7 +100,9 @@ function telefonHatasi(t: string): string | null {
   return waNumarasi(t) ? null : 'Numarayı 0532 123 45 67 gibi yazın';
 }
 
-const ADIMLAR = ['Ad ve sınıf', 'İletişim', 'Ders saatleri', 'Ücret', 'Koçluk', 'Kontrol'] as const;
+// Koçluk, ders saatlerinden önce sorulur: koçluk görüşmesinin saati de o adımda girilebilsin
+const ADIMLAR = ['Ad ve sınıf', 'İletişim', 'Koçluk', 'Ders saatleri', 'Ücret', 'Kontrol'] as const;
+const SAATLER_ADIMI = ADIMLAR.indexOf('Ders saatleri');
 
 /** Yeni öğrenci: adım adım. Düzenleme: tek sayfa. */
 export function OgrenciFormu({ ogrenciId }: { ogrenciId?: string }) {
@@ -109,18 +120,18 @@ export function OgrenciFormu({ ogrenciId }: { ogrenciId?: string }) {
       veliAdi: mevcut?.veliAdi ?? '',
       veliTelefon: mevcut?.veliTelefon ?? '',
       ucretTipi: mevcut?.ucret.tip ?? null,
-      ucretTutar: mevcut ? String(mevcut.ucret.tutar) : '',
+      ucretTutar: mevcut ? tutarYaz(mevcut.ucret.tutar) : '',
       paketDers: mevcut?.ucret.paketDersSayisi ?? 4,
       baslangic: mevcut?.baslangic ?? bugun(),
       ucretGecerlilik: bugun(),
       saatler: [],
       koclukAktif: mevcut ? !!mevcut.kocluk?.aktif : null,
-      koclukUcret: mevcut?.kocluk ? String(mevcut.kocluk.aylikUcret) : '',
+      koclukUcret: mevcut?.kocluk?.aylikUcret ? tutarYaz(mevcut.kocluk.aylikUcret) : '',
       koclukAlan: mevcut?.kocluk?.alan ?? 'SAY',
       koclukBaslangic: bugun(),
       hedef: mevcut?.kocluk?.hedef ?? '',
-      hedefTytNet: mevcut?.kocluk?.hedefTytNet ? String(mevcut.kocluk.hedefTytNet) : '',
-      hedefAytNet: mevcut?.kocluk?.hedefAytNet ? String(mevcut.kocluk.hedefAytNet) : '',
+      hedefTytNet: mevcut?.kocluk?.hedefTytNet ? netYazi(mevcut.kocluk.hedefTytNet) : '',
+      hedefAytNet: mevcut?.kocluk?.hedefAytNet ? netYazi(mevcut.kocluk.hedefAytNet) : '',
       notlar: mevcut?.notlar ?? '',
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -146,7 +157,7 @@ export function OgrenciFormu({ ogrenciId }: { ogrenciId?: string }) {
     koclukAktif: f.koclukAktif === null ? 'Evet ya da Hayır seçin' : null,
     koclukUcret: f.koclukAktif ? tutarHatasi(f.koclukUcret, false) : null,
   };
-  const adimHatalari: (keyof typeof hatalar)[][] = [['ad', 'sinif'], ['telefon', 'veliTelefon'], [], ['ucretTipi', 'ucretTutar'], ['koclukAktif', 'koclukUcret'], []];
+  const adimHatalari: (keyof typeof hatalar)[][] = [['ad', 'sinif'], ['telefon', 'veliTelefon'], ['koclukAktif', 'koclukUcret'], [], ['ucretTipi', 'ucretTutar'], []];
   const h = (k: keyof typeof hatalar) => (hatalariGoster ? hatalar[k] : null);
 
   const vazgec = async () => {
@@ -163,24 +174,38 @@ export function OgrenciFormu({ ogrenciId }: { ogrenciId?: string }) {
     geri(mevcut ? `/ogrenci/${mevcut.id}` : '/ogrenciler');
   };
 
+  const oncekiAdim = () => {
+    setHatalariGoster(false);
+    setAdim((a) => Math.max(0, a - 1));
+    window.scrollTo({ top: 0 });
+  };
+
+  // Telefonun geri tuşu yazılanları silmesin: önceki adıma döner ya da çıkmadan önce sorar
+  useGeriTusu(adim > 0 || degisti, () => (adim > 0 ? oncekiAdim() : void vazgec()));
+
+  // Sayfa değişene kadar ikinci dokunuş aynı öğrenciyi yeniden eklemesin
+  const kaydedildi = useRef(false);
   const kaydet = () => {
+    if (kaydedildi.current) return;
     const tumHatalar = Object.values(hatalar).filter(Boolean);
     if (tumHatalar.length) {
       setHatalariGoster(true);
       ilkHatayaGit();
       return;
     }
+    kaydedildi.current = true;
     if (mevcut) {
       islemler.ogrenciGuncelle(mevcut.id, formdanOgrenci(f, mevcut.renk, mevcut), `${f.ad.trim()}: bilgiler kaydedildi`);
-      git(`/ogrenci/${mevcut.id}`, { degistir: true });
+      geri(`/ogrenci/${mevcut.id}`);
     } else {
       const kullanilan = new Set(veri.ogrenciler.map((o) => o.renk));
       const renk = OGRENCI_RENKLERI.find((r) => !kullanilan.has(r)) ?? OGRENCI_RENKLERI[veri.ogrenciler.length % OGRENCI_RENKLERI.length];
       const id = islemler.ogrenciEkle(
         formdanOgrenci(f, renk),
-        f.saatler.map((s) => ({ ...s, baslangic: f.baslangic })),
+        // Koçluktan sonradan vazgeçildiyse koçluk saati ücretsiz ders olarak kalmasın
+        f.saatler.map((s) => ({ ...s, tur: f.koclukAktif ? s.tur : 'ders', baslangic: f.baslangic })),
       );
-      if (!veri.ayarlar.ilkKurulumTamam) islemler.ayarlariGuncelle({ ilkKurulumTamam: true }, '', true);
+      if (!veri.ayarlar.ilkKurulumTamam) islemler.ayarlariSessizceYaz({ ilkKurulumTamam: true });
       git(`/ogrenci/${id}`, { degistir: true });
     }
   };
@@ -191,12 +216,14 @@ export function OgrenciFormu({ ogrenciId }: { ogrenciId?: string }) {
       ilkHatayaGit();
       return;
     }
-    setHatalariGoster(false);
-    const t = taslakSaat.current;
-    if (adim === 2 && t && !f.saatler.some((x) => x.gun === t.gun && x.saat === t.saat)) {
+    const t = adim === SAATLER_ADIMI ? taslakSaat.current : null;
+    if (t) {
+      const cakisan = cakisanSaat(f.saatler, t);
+      if (cakisan) return useDepo.getState().bildir(cakismaYazi(cakisan), 'hata');
       // Gün ve saat seçilmiş ama eklenmemişse kaybolmasın: kendiliğinden ekle
-      guncelle('saatler', [...f.saatler, t].sort((a, b) => a.gun - b.gun || a.saat.localeCompare(b.saat)));
+      guncelle('saatler', [...f.saatler, t].sort(saateGore));
     }
+    setHatalariGoster(false);
     taslakSaat.current = null;
     setAdim((a) => Math.min(ADIMLAR.length - 1, a + 1));
     window.scrollTo({ top: 0 });
@@ -276,7 +303,7 @@ export function OgrenciFormu({ ogrenciId }: { ogrenciId?: string }) {
           onDegis={(v) => guncelle('baslangic', v)}
           hizli="gecmis"
         />
-        {duzenleme && <p className="ipucu">Bunu yalnızca yanlış girdiyseniz değiştirin.</p>}
+        {duzenleme && <p className="ipucu">Bunu yalnızca yanlış girdiyseniz değiştirin. Haftalık dersler ve ücretler bu günden itibaren sayılır.</p>}
         {f.ucretTipi === 'aylik' && <p className="ipucu">Aylık ücret, her ay bu tarihin gününde borç olarak eklenir.</p>}
       </>
     ),
@@ -294,7 +321,7 @@ export function OgrenciFormu({ ogrenciId }: { ogrenciId?: string }) {
           hata={h('koclukAktif')}
         />
         {duzenleme && mevcut?.kocluk?.aktif && f.koclukAktif === false && (
-          <p className="ipucu">Koçluk bugün itibarıyla kapanır. Bugüne kadarki koçluk ücretleri hesapta kalır.</p>
+          <p className="ipucu">Koçluk bugün itibarıyla kapanır. Bugüne kadarki koçluk ücretleri hesapta kalır, haftalık koçluk saatleri programdan kalkar.</p>
         )}
         {f.koclukAktif && (
           <>
@@ -388,9 +415,9 @@ export function OgrenciFormu({ ogrenciId }: { ogrenciId?: string }) {
               {bolumler.iletisim}
             </>
           )}
-          {adim === 2 && <SaatlerAdimi saatler={f.saatler} setSaatler={(s) => guncelle('saatler', s)} koclukVar={!!f.koclukAktif} taslakBildir={(t) => (taslakSaat.current = t)} />}
-          {adim === 3 && bolumler.ucret}
-          {adim === 4 && bolumler.kocluk}
+          {adim === 2 && bolumler.kocluk}
+          {adim === SAATLER_ADIMI && <SaatlerAdimi saatler={f.saatler} setSaatler={(s) => guncelle('saatler', s)} koclukVar={!!f.koclukAktif} taslakBildir={(t) => (taslakSaat.current = t)} />}
+          {adim === 4 && bolumler.ucret}
           {adim === 5 && <Ozet f={f} />}
         </div>
       </main>
@@ -400,7 +427,7 @@ export function OgrenciFormu({ ogrenciId }: { ogrenciId?: string }) {
             Vazgeç
           </button>
         ) : (
-          <button type="button" className="dugme dugme--ikincil" onClick={() => { setHatalariGoster(false); setAdim(adim - 1); }}>
+          <button type="button" className="dugme dugme--ikincil" onClick={oncekiAdim}>
             <ChevronLeft aria-hidden /> Geri
           </button>
         )}
@@ -447,7 +474,10 @@ function SaatlerAdimi({
   const ekle = () => {
     if (!gun) return setHata('Günü seçin');
     if (!saat) return setHata('Saati seçin');
-    setSaatler([...saatler, { gun, saat, sureDk: sure, tur }].sort((a, b) => a.gun - b.gun || a.saat.localeCompare(b.saat)));
+    const yeni: YeniSaat = { gun, saat, sureDk: sure, tur };
+    const cakisan = cakisanSaat(saatler, yeni);
+    if (cakisan) return setHata(cakismaYazi(cakisan));
+    setSaatler([...saatler, yeni].sort(saateGore));
     setGun(null);
     setSaat('');
     setHata(null);
@@ -537,12 +567,12 @@ function Ozet({ f }: { f: Form }) {
       <table className="bilgi-tablosu">
         <tbody>
           <tr><th>Ad</th><td><strong>{f.ad}</strong></td></tr>
-          <tr><th>Sınıf</th><td>{f.sinif === 'mezun' ? 'Mezun' : f.sinif === 'diger' ? 'Diğer' : `${f.sinif}. sınıf`}</td></tr>
+          <tr><th>Sınıf</th><td>{sinifYazi({ sinif: f.sinif ?? 'diger' })}</td></tr>
           {f.veliAdi && <tr><th>Veli</th><td>{f.veliAdi}</td></tr>}
           {f.veliTelefon && <tr><th>Veli telefonu</th><td>{f.veliTelefon}</td></tr>}
           <tr>
             <th>Ders saatleri</th>
-            <td>{f.saatler.length ? f.saatler.map((s) => `${GUN_ADLARI[s.gun]} ${s.saat} (${sureYazi(s.sureDk)})`).join(', ') : 'Henüz yok'}</td>
+            <td>{f.saatler.length ? f.saatler.map((s) => `${GUN_ADLARI[s.gun]} ${s.saat} (${sureYazi(s.sureDk)}${s.tur === 'kocluk' && f.koclukAktif ? ', koçluk' : ''})`).join(', ') : 'Henüz yok'}</td>
           </tr>
           <tr><th>Ücret</th><td>{tl(tutarOku(f.ucretTutar) ?? 0)} ({tip})</td></tr>
           <tr><th>Koçluk</th><td>{f.koclukAktif ? `Evet${tutarOku(f.koclukUcret) ? `, aylık ${tl(tutarOku(f.koclukUcret)!)}` : ''}` : 'Hayır'}</td></tr>

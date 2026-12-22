@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Check, Trash2, TriangleAlert } from 'lucide-react';
 import { Baslik } from '../components/Iskelet';
 import { MetinAlani, Sayac, TarihAlani, ilkHatayaGit } from '../components/Alanlar';
@@ -7,7 +7,7 @@ import { islemler, useDepo } from '../store/depo';
 import { bolumHatasi, denemeBolumleri, net, netYazi, toplamNet } from '../domain/kocluk';
 import type { DenemeBolumu, DenemeTuru } from '../domain/types';
 import { bugun } from '../lib/tarih';
-import { geri, git } from '../lib/rota';
+import { geri, useGeriTusu } from '../lib/rota';
 
 /** Deneme sonucu girişi: her test için doğru ve yanlış; boş ve net kendiliğinden hesaplanır */
 export function DenemeFormu({ ogrenciId, denemeId, tur: turParam }: { ogrenciId: string; denemeId?: string; tur?: string }) {
@@ -17,27 +17,54 @@ export function DenemeFormu({ ogrenciId, denemeId, tur: turParam }: { ogrenciId:
   const tur: DenemeTuru = mevcut?.tur ?? (turParam === 'AYT' ? 'AYT' : 'TYT');
   const [ad, setAd] = useState(mevcut?.ad ?? '');
   const [tarih, setTarih] = useState(mevcut?.tarih ?? bugun());
-  const [bolumler, setBolumler] = useState<DenemeBolumu[]>(mevcut?.bolumler ?? denemeBolumleri(tur, o?.kocluk?.alan ?? 'SAY'));
+  const [ilkBolumler] = useState<DenemeBolumu[]>(mevcut?.bolumler ?? denemeBolumleri(tur, o?.kocluk?.alan ?? 'SAY'));
+  const [bolumler, setBolumler] = useState(ilkBolumler);
   const [soruDuzenle, setSoruDuzenle] = useState(false);
   const [hataGoster, setHataGoster] = useState(false);
 
-  if (!o) return null;
+  const geriYol = `/kocluk/${ogrenciId}/denemeler/${tur}`;
+  const kaydedildi = useRef(false);
+  const degisti = ad !== (mevcut?.ad ?? '') || JSON.stringify(bolumler) !== JSON.stringify(ilkBolumler);
+
+  const vazgec = async () => {
+    if (degisti) {
+      const evet = await onayIste({
+        baslik: 'Yazdıklarınız kaydedilmedi',
+        metin: 'Çıkarsanız bu denemeye yazdıklarınız kaybolur.',
+        evet: 'Kaydetmeden çık',
+        hayir: 'Sayfada kal',
+        tehlikeli: true,
+      });
+      if (!evet) return;
+    }
+    geri(geriYol);
+  };
+  useGeriTusu(degisti, () => void vazgec());
+
+  if (!o || (denemeId && !mevcut && !kaydedildi.current)) {
+    return (
+      <>
+        <Baslik baslik={o ? 'Deneme bulunamadı' : 'Öğrenci bulunamadı'} geriYolu={o ? geriYol : '/kocluk'} />
+        <main className="sayfa" />
+      </>
+    );
+  }
   const hatalar = bolumler.map(bolumHatasi).filter(Boolean) as string[];
   const toplam = toplamNet({ bolumler });
-  const geriYol = `/kocluk/${ogrenciId}/denemeler`;
-
   const guncelle = (i: number, p: Partial<DenemeBolumu>) => setBolumler((b) => b.map((x, j) => (j === i ? { ...x, ...p } : x)));
 
   const kaydet = () => {
+    if (kaydedildi.current) return;
     if (hatalar.length) {
       setHataGoster(true);
       ilkHatayaGit();
       return;
     }
+    kaydedildi.current = true;
     const kayit = { ogrenciId, tarih, ad: ad.trim() || `${tur} denemesi`, tur, bolumler };
     if (mevcut) islemler.denemeGuncelle(mevcut.id, kayit);
     else islemler.denemeEkle(kayit);
-    git(geriYol, { degistir: true });
+    geri(geriYol);
   };
 
   return (
@@ -95,8 +122,9 @@ export function DenemeFormu({ ogrenciId, denemeId, tur: turParam }: { ogrenciId:
               className="dugme dugme--tehlike-cizgi dugme--tam"
               onClick={async () => {
                 if (await onayIste({ baslik: 'Bu deneme silinsin mi?', metin: `${mevcut.ad}, ${netYazi(toplamNet(mevcut))} net`, evet: 'Evet, sil', tehlikeli: true })) {
+                  kaydedildi.current = true;
                   islemler.denemeSil(mevcut.id);
-                  git(geriYol, { degistir: true });
+                  geri(geriYol);
                 }
               }}
             >
@@ -106,7 +134,7 @@ export function DenemeFormu({ ogrenciId, denemeId, tur: turParam }: { ogrenciId:
         </div>
       </main>
       <div className="alt-eylemler">
-        <button type="button" className="dugme dugme--ikincil" onClick={() => geri(geriYol)}>
+        <button type="button" className="dugme dugme--ikincil" onClick={vazgec}>
           Vazgeç
         </button>
         <button type="button" className="dugme dugme--ana" onClick={kaydet}>

@@ -49,14 +49,13 @@ export function whatsappMetinPaylas(metin: string) {
   window.open(`https://wa.me/?text=${encodeURIComponent(metin)}`, '_blank', 'noopener');
 }
 
-/** Metni panoya kopyalar */
-export async function panoyaKopyala(metin: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(metin);
-    return true;
-  } catch {
-    return false;
-  }
+/** Sayfayı yazdırır / PDF yapar. PDF'in dosya adı sayfa başlığından gelir. */
+export function yazdir(baslik: string) {
+  const eski = document.title;
+  document.title = baslik;
+  // Android'de print() hemen döner; başlık yazdırma bitince eski hâline alınır
+  window.addEventListener('afterprint', () => (document.title = eski), { once: true });
+  window.print();
 }
 
 /** Tarayıcıdan verinin kalıcı saklanmasını ister (Android Chrome'da silinmeye karşı koruma) */

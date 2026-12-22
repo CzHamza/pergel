@@ -27,16 +27,16 @@ test('ilk açılış: karşılama → ilk öğrenci → öğrenci sayfası', asy
   // 2. adım: iletişim
   await page.getByLabel('Velinin telefonu').fill('0532 111 22 33');
   await page.getByRole('button', { name: 'İleri' }).click();
-  // 3. adım: gün ve saat seçip "Bu saati ekle"ye basmadan İleri
+  // 3. adım: koçluk
+  await page.getByRole('radio', { name: 'Hayır' }).click();
+  await page.getByRole('button', { name: 'İleri' }).click();
+  // 4. adım: gün ve saat seçip "Bu saati ekle"ye basmadan İleri
   await page.getByRole('radio', { name: 'Salı' }).click();
   await page.getByRole('radio', { name: '17:00' }).click();
   await page.getByRole('button', { name: 'İleri' }).click();
-  // 4. adım: ücret
+  // 5. adım: ücret
   await page.getByRole('radio', { name: /Saatlik/ }).click();
   await page.getByLabel('1 saatlik ders ücreti').fill('1000');
-  await page.getByRole('button', { name: 'İleri' }).click();
-  // 5. adım: koçluk
-  await page.getByRole('radio', { name: 'Hayır' }).click();
   await page.getByRole('button', { name: 'İleri' }).click();
   // 6. adım: kontrol
   await expect(page.getByText('Salı 17:00')).toBeVisible();
@@ -94,4 +94,87 @@ test('iptal edilen ders telafi listesine düşer', async ({ page }) => {
   await page.getByText(/Telafisi bekleyen 2 ders var/).click();
   await expect(page.getByRole('heading', { name: 'Telafi bekleyenler' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Gün belirle' })).toHaveCount(2);
+});
+
+const git = (page: Page, yol: string) => page.evaluate((y) => void (location.hash = `#${y}`), yol);
+
+test('yeni öğrenci eklerken geri tuşu yazılanları silmez', async ({ page }) => {
+  await ornekleriYukle(page);
+  await git(page, '/ogrenciler');
+  await page.getByRole('button', { name: /[Öö]ğrenci ekle/ }).first().click();
+  await page.getByLabel('Öğrencinin adı soyadı').fill('Deneme Öğrenci');
+  await page.getByRole('radio', { name: '11' }).click();
+  await page.getByRole('button', { name: 'İleri' }).click();
+  await expect(page.getByLabel('Velinin telefonu')).toBeVisible();
+
+  // İkinci adımdan birinciye döner, ad yerinde durur
+  await page.goBack();
+  await expect(page.getByLabel('Öğrencinin adı soyadı')).toHaveValue('Deneme Öğrenci');
+  // İlk adımda sorar; kalınca yazılanlar durur
+  await page.goBack();
+  await expect(page.locator('dialog[open]')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await expect(page.getByLabel('Öğrencinin adı soyadı')).toHaveValue('Deneme Öğrenci');
+  // Çıkmak isteyince gerçekten çıkar
+  await page.goBack();
+  await page.getByRole('button', { name: 'Kaydetmeden çık' }).click();
+  await expect(page.getByRole('heading', { name: 'Öğrenciler', level: 1 })).toBeVisible();
+});
+
+test('pencereler kapandıktan sonra geri tuşu boşa gitmez', async ({ page }) => {
+  await ornekleriYukle(page);
+  await git(page, '/ogrenciler');
+  await expect(page.getByRole('heading', { name: 'Öğrenciler', level: 1 })).toBeVisible();
+  await git(page, '/ogrenci/ornek-burak/hesap');
+  await page.getByRole('button', { name: /ödemeyi düzelt/ }).first().click();
+  await page.getByRole('button', { name: 'Bu ödemeyi sil' }).click();
+  await expect(page.locator('dialog[open]')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Evet, sil' }).click();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await expect(page.locator('.bildirim')).toContainText('Ödeme silindi');
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Öğrenciler', level: 1 })).toBeVisible();
+});
+
+test('yanlış yazılan ödeme düzeltilebilir', async ({ page }) => {
+  await ornekleriYukle(page);
+  await git(page, '/ogrenci/ornek-burak/hesap');
+  await page.getByRole('button', { name: /ödemeyi düzelt/ }).first().click();
+  await page.getByLabel('Ne kadar ödedi?').fill('1.234');
+  await page.locator('dialog[open]').getByRole('button', { name: 'Kaydet' }).click();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await expect(page.getByRole('cell', { name: '1.234 TL', exact: true })).toBeVisible();
+});
+
+test('bütün bilgileri silmekten vazgeçilince hiçbir şey silinmez', async ({ page }) => {
+  await ornekleriYukle(page);
+  await git(page, '/ayarlar');
+  await page.getByRole('button', { name: /[Bb]ütün bilgileri sil/ }).click();
+  await expect(page.getByRole('heading', { name: 'Bütün bilgiler silinsin mi?' })).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Emin misiniz?' })).toHaveCount(0);
+  await git(page, '/ogrenciler');
+  await expect(page.getByText('Burak Şahin')).toBeVisible();
+});
+
+test('AYT denemesi kaydedilince AYT bölümüne dönülür', async ({ page }) => {
+  await ornekleriYukle(page);
+  await git(page, '/kocluk/ornek-elif/denemeler/AYT');
+  await git(page, '/kocluk/ornek-elif/deneme-ekle/AYT');
+  await page.getByLabel('Denemenin adı').fill('Deneme AYT 9');
+  await page.getByRole('button', { name: /[Kk]aydet/ }).click();
+  await expect(page.getByRole('button', { name: /^Deneme AYT 9/ })).toBeVisible();
+  await expect(page).toHaveURL(/denemeler\/AYT$/);
+});
+
+test('yarım kalan deneme sorulmadan kaybolmaz', async ({ page }) => {
+  await ornekleriYukle(page);
+  await git(page, '/kocluk/ornek-elif/denemeler/TYT');
+  await git(page, '/kocluk/ornek-elif/deneme-ekle/TYT');
+  await page.getByLabel('Denemenin adı').fill('Yarım');
+  await page.goBack();
+  await page.getByRole('button', { name: 'Sayfada kal' }).click();
+  await expect(page.getByLabel('Denemenin adı')).toHaveValue('Yarım');
 });

@@ -31,9 +31,9 @@ export function Pencere({ acik, onKapat, baslik, children, kapatYazisi = 'Kapat'
         d.setAttribute('open', '');
       }
     }
-    const gecmis = pencereGecmisiAc(() => kapatRef.current());
+    const gecmisiKapat = pencereGecmisiAc(() => kapatRef.current());
     return () => {
-      gecmis.kapat();
+      gecmisiKapat();
       if (d.open) d.close();
     };
   }, [acik]);

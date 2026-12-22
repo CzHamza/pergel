@@ -548,13 +548,6 @@ h1[tabindex='-1']:focus-visible {
   height: 24px;
 }
 
-.renk-noktasi {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
 .bas-harf {
   width: 48px;
   height: 48px;
@@ -971,12 +964,6 @@ textarea.girdi {
   min-height: 52px;
 }
 
-.adimlar {
-  color: var(--murekkep-2);
-  font-weight: 700;
-  margin-top: 1rem;
-}
-
 .ilerleme {
   height: 8px;
   background: var(--kare);
@@ -1193,7 +1180,6 @@ textarea.girdi {
   flex-shrink: 0;
 }
 
-/* ---------- Grafik ---------- */
 /* ---------- Sorular ve cevaplar ---------- */
 .sss {
   border-bottom: 1px solid var(--cizgi);
@@ -1233,6 +1219,7 @@ textarea.girdi {
   padding: 0 0.25rem 1rem;
 }
 
+/* ---------- Grafik ---------- */
 .grafik {
   width: 100%;
   height: auto;

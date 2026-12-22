@@ -73,7 +73,7 @@ export function KonuTakibi({ ogrenci }: { ogrenci: Ogrenci }) {
                 type="button"
                 className={`dugme dugme--tam ${durumlar[konuAnahtari(secili.liste.anahtar, secili.unite, secili.konu)] === d ? 'dugme--ana' : 'dugme--ikincil'}`}
                 onClick={() => {
-                  islemler.konuDurumuAyarla(ogrenci.id, konuAnahtari(secili.liste.anahtar, secili.unite, secili.konu), d);
+                  islemler.konuDurumuAyarla(ogrenci.id, konuAnahtari(secili.liste.anahtar, secili.unite, secili.konu), d, `${secili.konu}: ${KONU_DURUM_ADLARI[d]}`);
                   setSecili(null);
                 }}
               >
@@ -84,7 +84,7 @@ export function KonuTakibi({ ogrenci }: { ogrenci: Ogrenci }) {
               type="button"
               className="dugme dugme--sade dugme--tam"
               onClick={() => {
-                islemler.konuDurumuAyarla(ogrenci.id, konuAnahtari(secili.liste.anahtar, secili.unite, secili.konu), null);
+                islemler.konuDurumuAyarla(ogrenci.id, konuAnahtari(secili.liste.anahtar, secili.unite, secili.konu), null, `${secili.konu}: işaret kaldırıldı`);
                 setSecili(null);
               }}
             >

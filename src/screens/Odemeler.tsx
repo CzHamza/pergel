@@ -2,7 +2,10 @@ import { useMemo, useState } from 'react';
 import { BarChart3, Check, ChevronRight, HandCoins, MessageCircle, Wallet } from 'lucide-react';
 import { Baslik, BosDurum } from '../components/Iskelet';
 import { BasHarf } from '../components/OgrenciSecici';
+import { OdemePenceresi } from '../components/OdemePenceresi';
 import { useYardim } from '../components/Yardim';
+import { iletisim } from '../domain/ogrenci';
+import { ODEME_YONTEMLERI } from '../domain/odeme';
 import { useDepo } from '../store/depo';
 import { aylikRapor, tumHesaplar, sonOdemeYazi } from '../domain/hesap';
 import { ayAdi, ayAnahtari, bugun, kisaTarih } from '../lib/tarih';
@@ -17,6 +20,7 @@ export function Odemeler() {
   const bugunT = bugun();
   const yardim = useYardim('odemeler');
   const [hepsi, setHepsi] = useState(false);
+  const [duzenlenen, setDuzenlenen] = useState<string | null>(null);
   const hesaplar = useMemo(() => tumHesaplar(veri, bugunT), [veri, bugunT]);
   const buAy = useMemo(() => aylikRapor(veri, ayAnahtari(bugunT), bugunT), [veri, bugunT]);
   const ogr = (id: string) => veri.ogrenciler.find((o) => o.id === id)!;
@@ -63,7 +67,7 @@ export function Odemeler() {
                 <ul className="liste">
                   {borclu.map((h) => {
                     const o = ogr(h.ogrenciId);
-                    const tel = o.veliTelefon || o.telefon;
+                    const kisi = iletisim(o);
                     return (
                       <li key={h.ogrenciId}>
                         <button type="button" className="satir-dugme" onClick={() => git(`/ogrenci/${o.id}/hesap`)}>
@@ -79,11 +83,11 @@ export function Odemeler() {
                           <button type="button" className="dugme dugme--sade dugme--kucuk" onClick={() => git(`/odeme-al/${o.id}`)}>
                             <HandCoins aria-hidden /> Ödeme aldım
                           </button>
-                          {tel && whatsappLinki(tel, '') ? (
+                          {kisi ? (
                             <button
                               type="button"
                               className="dugme dugme--whatsapp dugme--kucuk"
-                              onClick={() => whatsappAc(whatsappLinki(tel, odemeHatirlatmaMesaji({ ogrenci: o, ogretmen: veri.ayarlar.ogretmenAdi, tutar: h.bakiye }))!)}
+                              onClick={() => whatsappAc(whatsappLinki(kisi.telefon, odemeHatirlatmaMesaji({ ogrenci: o, ogretmen: veri.ayarlar.ogretmenAdi, tutar: h.bakiye }))!)}
                             >
                               <MessageCircle aria-hidden /> Hatırlat
                             </button>
@@ -131,20 +135,24 @@ export function Odemeler() {
 
             {sonOdemeler.length > 0 && (
               <section className="bolum" aria-labelledby="son-odemeler">
-                <h2 id="son-odemeler" style={{ marginBottom: '0.5rem' }}>Son alınan ödemeler</h2>
-                <table className="bilgi-tablosu">
-                  <tbody>
-                    {sonOdemeler.map((od) => (
-                      <tr key={od.id}>
-                        <td>
-                          {ogr(od.ogrenciId)?.ad ?? 'Silinmiş öğrenci'}
-                          <div className="ipucu">{kisaTarih(od.tarih, bugunT)}, {od.yontem === 'nakit' ? 'nakit' : od.yontem === 'havale' ? 'havale/EFT' : 'diğer'}</div>
-                        </td>
-                        <td className="sayi alacak">{tl(od.tutar)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <h2 id="son-odemeler">Son alınan ödemeler</h2>
+                <p className="ipucu" style={{ marginBottom: '0.5rem' }}>Yanlış yazdığınız bir ödemeyi düzeltmek için üzerine dokunun.</p>
+                <ul className="liste">
+                  {sonOdemeler.map((od) => (
+                    <li key={od.id}>
+                      <button type="button" className="satir-dugme" onClick={() => setDuzenlenen(od.id)}>
+                        <span className="satir__govde">
+                          <span className="satir__ad" style={{ display: 'block' }}>{ogr(od.ogrenciId)?.ad ?? 'Silinmiş öğrenci'}</span>
+                          <span className="satir__alt" style={{ display: 'block' }}>
+                            {kisaTarih(od.tarih, bugunT)}, {ODEME_YONTEMLERI[od.yontem]}
+                          </span>
+                        </span>
+                        <span className="sayi alacak">{tl(od.tutar)}</span>
+                        <ChevronRight aria-hidden className="ok" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
                 {veri.odemeler.length > 5 && (
                   <button type="button" className="dugme dugme--sade dugme--tam" style={{ marginTop: '0.75rem' }} onClick={() => setHepsi(!hepsi)}>
                     {hepsi ? 'Daha az göster' : 'Daha fazla göster'}
@@ -159,6 +167,7 @@ export function Odemeler() {
           </>
         )}
       </main>
+      <OdemePenceresi odemeId={duzenlenen} onKapat={() => setDuzenlenen(null)} />
       {yardim.pencere}
     </>
   );

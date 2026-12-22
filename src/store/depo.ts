@@ -15,11 +15,13 @@ import type {
 import { yeniId } from '../lib/id';
 import { bugun } from '../lib/tarih';
 import { olayAnahtari, type DersOlayi } from '../domain/program';
-import { geriDonus, programSatiriniDegistir, programSatiriniKaldir } from '../domain/donemler';
+import { ogrenciyiDuzenle, ogrenciyiGeriDondur, programSatiriniDegistir, programSatiriniKaldir } from '../domain/donemler';
 import { goc, GUNCEL_SURUM, VARSAYILAN_SINAV_TARIHI, veriDogrula } from './goc';
 
 export const DEPO_ANAHTARI = 'pergel:veri';
 const YEDEK_ONEKI = 'pergel:otomatik-yedek:';
+/** Okunamayan veri silinmez, burada saklanır (elle kurtarılabilsin) */
+const BOZUK_ANAHTARI = 'pergel:okunamayan-veri';
 const SAKLANACAK_OTOMATIK_YEDEK = 7;
 
 export function bosVeri(): Veri {
@@ -46,14 +48,23 @@ export function bosVeri(): Veri {
 
 // ---------- Kalıcı saklama ----------
 
-function oku(): Veri {
+export function oku(): Veri {
+  let ham: string | null = null;
   try {
-    const ham = localStorage.getItem(DEPO_ANAHTARI);
+    ham = localStorage.getItem(DEPO_ANAHTARI);
     if (!ham) return bosVeri();
-    return goc(JSON.parse(ham));
+    const v: unknown = JSON.parse(ham);
+    if (!v || !Array.isArray((v as Partial<Veri>).ogrenciler)) throw new Error('Kayıtlı veri beklenen biçimde değil');
+    return goc(v);
   } catch (e) {
     console.error('Veri okunamadı', e);
-    // Bozuk veri varsa silme; en son otomatik yedeği dene
+    // Sonraki kayıt bozuk verinin üzerine yazacak: önce bir kopyasını ayır
+    try {
+      if (ham) localStorage.setItem(BOZUK_ANAHTARI, ham);
+    } catch {
+      /* yer yoksa atlanır */
+    }
+    // En son otomatik yedeği dene
     const yedekler = otomatikYedekler();
     for (const y of yedekler) {
       const v = otomatikYedekOku(y.tarih);
@@ -151,7 +162,9 @@ export interface DepoDurumu {
   /** Son işlem için gösterilen bildirim */
   bildirim: { id: number; mesaj: string; geriAlinabilir: boolean; tur: 'basari' | 'bilgi' | 'hata' } | null;
 
-  degistir: (aciklama: string, f: (v: Veri) => Veri, opts?: { sessiz?: boolean }) => void;
+  degistir: (aciklama: string, f: (v: Veri) => Veri) => void;
+  /** Kullanıcının işlemi olmayan kayıt (ör. son yedek tarihi): bildirim çıkmaz, geri alınanlara karışmaz */
+  arkaPlandaDegistir: (f: (v: Veri) => Veri) => void;
   geriAl: () => void;
   bildir: (mesaj: string, tur?: 'basari' | 'bilgi' | 'hata') => void;
   bildirimKapat: () => void;
@@ -165,7 +178,7 @@ export const useDepo = create<DepoDurumu>((set, get) => ({
   gecmis: [],
   bildirim: null,
 
-  degistir: (aciklama, f, opts) => {
+  degistir: (aciklama, f) => {
     const onceki = get().veri;
     const yeni = f(onceki);
     if (yeni === onceki) return;
@@ -173,10 +186,15 @@ export const useDepo = create<DepoDurumu>((set, get) => ({
     set({
       veri: yeni,
       gecmis: [...get().gecmis.slice(-19), { veri: onceki, aciklama }],
-      bildirim: opts?.sessiz
-        ? get().bildirim
-        : { id: ++bildirimSayac, mesaj: aciklama, geriAlinabilir: true, tur: 'basari' },
+      bildirim: { id: ++bildirimSayac, mesaj: aciklama, geriAlinabilir: true, tur: 'basari' },
     });
+  },
+
+  arkaPlandaDegistir: (f) => {
+    const yeni = f(get().veri);
+    yaz(yeni);
+    // Önceki bir işlem geri alınınca bu bilgi de eskiye dönmesin
+    set({ veri: yeni, gecmis: get().gecmis.map((g) => ({ ...g, veri: f(g.veri) })) });
   },
 
   geriAl: () => {
@@ -213,7 +231,8 @@ if (typeof window !== 'undefined') {
   window.addEventListener('storage', (e) => {
     if (e.key === DEPO_ANAHTARI && e.newValue) {
       try {
-        useDepo.setState({ veri: goc(JSON.parse(e.newValue)) });
+        // Bu sekmenin geri alma geçmişi artık eski: kullanılırsa öbür sekmedeki kayıtları silerdi
+        useDepo.setState({ veri: goc(JSON.parse(e.newValue)), gecmis: [], bildirim: null });
       } catch {
         /* yok say */
       }
@@ -225,9 +244,50 @@ if (typeof window !== 'undefined') {
 
 const d = () => useDepo.getState().degistir;
 
+/** Programdaki bir dersin kaydını oluşturur ya da günceller */
+function dersKaydiYaz(v: Veri, olay: DersOlayi, p: Partial<DersKaydi>): Veri {
+  const id = olay.kayit?.id ?? (olay.programId ? olayAnahtari(olay.programId, olay.tarih) : yeniId('d'));
+  const mevcut = v.dersler.find((x) => x.id === id);
+  const temel: DersKaydi = mevcut ?? {
+    id,
+    ogrenciId: olay.ogrenciId,
+    programId: olay.programId,
+    tarih: olay.tarih,
+    saat: olay.saat,
+    sureDk: olay.sureDk,
+    tur: olay.tur,
+    durum: 'planli',
+  };
+  const guncel = { ...temel, ...p };
+  return { ...v, dersler: mevcut ? v.dersler.map((x) => (x.id === id ? guncel : x)) : [...v.dersler, guncel] };
+}
+
+/** Bir öğrenci grubunu bütün kayıtlarıyla çıkarır */
+function ogrencileriCikar(v: Veri, cikar: (id: string) => boolean): Veri {
+  const kalsin = (x: { ogrenciId: string }) => !cikar(x.ogrenciId);
+  return {
+    ...v,
+    ogrenciler: v.ogrenciler.filter((o) => !cikar(o.id)),
+    program: v.program.filter(kalsin),
+    dersler: v.dersler.filter(kalsin),
+    odemeler: v.odemeler.filter(kalsin),
+    denemeler: v.denemeler.filter(kalsin),
+    gorusmeler: v.gorusmeler.filter(kalsin),
+    hedefler: v.hedefler.filter(kalsin),
+    konuDurumlari: Object.fromEntries(Object.entries(v.konuDurumlari).filter(([id]) => !cikar(id))),
+  };
+}
+
+export const ornekMi = (ogrenciId: string) => ogrenciId.startsWith('ornek-');
+
 export const islemler = {
-  ayarlariGuncelle(p: Partial<Ayarlar>, aciklama = 'Ayarlar kaydedildi', sessiz = false) {
-    d()(aciklama, (v) => ({ ...v, ayarlar: { ...v.ayarlar, ...p } }), { sessiz });
+  ayarlariGuncelle(p: Partial<Ayarlar>, aciklama = 'Ayarlar kaydedildi') {
+    d()(aciklama, (v) => ({ ...v, ayarlar: { ...v.ayarlar, ...p } }));
+  },
+
+  /** Bildirim göstermeden ve geri alma listesine eklemeden ayar yazar */
+  ayarlariSessizceYaz(p: Partial<Ayarlar>) {
+    useDepo.getState().arkaPlandaDegistir((v) => ({ ...v, ayarlar: { ...v.ayarlar, ...p } }));
   },
 
   ogrenciEkle(o: Omit<Ogrenci, 'id' | 'olusturma'>, program: Omit<ProgramSatiri, 'id' | 'ogrenciId'>[]): string {
@@ -240,11 +300,9 @@ export const islemler = {
     return id;
   },
 
+  /** Bilgileri kaydeder; başlangıç günü ya da koçluk değiştiyse program da uyar (bkz. domain/donemler.ts) */
   ogrenciGuncelle(id: string, p: Partial<Ogrenci>, aciklama = 'Bilgiler kaydedildi') {
-    d()(aciklama, (v) => ({
-      ...v,
-      ogrenciler: v.ogrenciler.map((o) => (o.id === id ? { ...o, ...p } : o)),
-    }));
+    d()(aciklama, (v) => ogrenciyiDuzenle(v, id, p, bugun()));
   },
 
   /** Öğrenci ayrıldı: geçmiş korunur, bu tarihten sonra ders ve ücret işlenmez */
@@ -260,32 +318,23 @@ export const islemler = {
   },
 
   /** Ayrılan öğrenci geri döndü: aradaki dönem için ücret işlenmez, sayım bugünden başlar */
-  ogrenciGeriDondu(id: string, tarih: string = bugun()) {
+  ogrenciGeriDondu(id: string, saatleriAc: boolean, tarih: string = bugun()) {
     const ad = useDepo.getState().veri.ogrenciler.find((o) => o.id === id)?.ad ?? 'Öğrenci';
-    d()(`${ad} yeniden aktif`, (v) => ({
-      ...v,
-      ogrenciler: v.ogrenciler.map((o) => (o.id === id ? { ...o, ...geriDonus(o, tarih) } : o)),
-    }));
+    d()(`${ad} geri döndü`, (v) => ogrenciyiGeriDondur(v, id, tarih, saatleriAc, () => yeniId('p')));
   },
 
   /** Öğrenciyi ve tüm kayıtlarını tamamen siler */
   ogrenciSil(id: string) {
     const ad = useDepo.getState().veri.ogrenciler.find((o) => o.id === id)?.ad ?? 'Öğrenci';
-    d()(`${ad} silindi`, (v) => {
-      const konu = { ...v.konuDurumlari };
-      delete konu[id];
-      return {
-        ...v,
-        ogrenciler: v.ogrenciler.filter((o) => o.id !== id),
-        program: v.program.filter((x) => x.ogrenciId !== id),
-        dersler: v.dersler.filter((x) => x.ogrenciId !== id),
-        odemeler: v.odemeler.filter((x) => x.ogrenciId !== id),
-        denemeler: v.denemeler.filter((x) => x.ogrenciId !== id),
-        gorusmeler: v.gorusmeler.filter((x) => x.ogrenciId !== id),
-        hedefler: v.hedefler.filter((x) => x.ogrenciId !== id),
-        konuDurumlari: konu,
-      };
-    });
+    d()(`${ad} silindi`, (v) => ogrencileriCikar(v, (x) => x === id));
+  },
+
+  /** Yalnızca örnek öğrencileri siler; denerken eklenen gerçek öğrenciler ve ayarlar kalır */
+  ornekleriSil() {
+    d()('Örnekler silindi', (v) => ({
+      ...ogrencileriCikar(v, ornekMi),
+      ayarlar: { ...v.ayarlar, ornekVeri: undefined, ilkKurulumTamam: true },
+    }));
   },
 
   // ----- Program -----
@@ -311,30 +360,28 @@ export const islemler = {
   // ----- Dersler -----
 
   /** Programdaki bir dersin kaydını oluşturur/günceller */
-  dersKaydet(olay: DersOlayi, p: Partial<DersKaydi>, aciklama: string, sessiz = false) {
-    d()(
-      aciklama,
-      (v) => {
-        const id = olay.kayit?.id ?? (olay.programId ? olayAnahtari(olay.programId, olay.tarih) : yeniId('d'));
-        const mevcut = v.dersler.find((x) => x.id === id);
-        const temel: DersKaydi = mevcut ?? {
-          id,
-          ogrenciId: olay.ogrenciId,
-          programId: olay.programId,
-          tarih: olay.tarih,
-          saat: olay.saat,
-          sureDk: olay.sureDk,
-          tur: olay.tur,
-          durum: 'planli',
-        };
-        const guncel = { ...temel, ...p };
-        return {
-          ...v,
-          dersler: mevcut ? v.dersler.map((x) => (x.id === id ? guncel : x)) : [...v.dersler, guncel],
-        };
-      },
-      { sessiz },
-    );
+  dersKaydet(olay: DersOlayi, p: Partial<DersKaydi>, aciklama: string) {
+    d()(aciklama, (v) => dersKaydiYaz(v, olay, p));
+  },
+
+  /**
+   * İptal edilmiş ya da başka güne alınmış dersi "yapıldı"ya çevirir. Yerine ayarlanan
+   * telafi dersi de aynı işlemde kalkar; yoksa aynı ders iki kez ücretlenirdi.
+   */
+  dersiYapildiyaCevir(olay: DersOlayi, aciklama: string) {
+    d()(aciklama, (v) => {
+      const silinecek = new Set<string>();
+      let t = olay.kayit?.telafiDersId;
+      while (t && !silinecek.has(t)) {
+        silinecek.add(t);
+        t = v.dersler.find((x) => x.id === t)?.telafiDersId;
+      }
+      return dersKaydiYaz(
+        { ...v, dersler: v.dersler.filter((x) => !silinecek.has(x.id)) },
+        olay,
+        { durum: 'yapildi', ucretli: undefined, telafi: undefined, telafiDersId: undefined },
+      );
+    });
   },
 
   /** Programda olmayan tek seferlik (ek/telafi) ders ekler */
@@ -406,8 +453,10 @@ export const islemler = {
 
   // ----- Ödemeler -----
 
-  odemeEkle(o: Omit<Odeme, 'id'>, ogrenciAdi: string) {
-    d()(`${ogrenciAdi}: ödeme kaydedildi`, (v) => ({ ...v, odemeler: [...v.odemeler, { ...o, id: yeniId('od') }] }));
+  odemeEkle(o: Omit<Odeme, 'id'>, ogrenciAdi: string): string {
+    const id = yeniId('od');
+    d()(`${ogrenciAdi}: ödeme kaydedildi`, (v) => ({ ...v, odemeler: [...v.odemeler, { ...o, id }] }));
+    return id;
   },
 
   odemeGuncelle(id: string, p: Partial<Odeme>) {
@@ -441,39 +490,35 @@ export const islemler = {
   },
 
   hedefEkle(x: Omit<HaftalikHedef, 'id'>) {
-    d()('Hedef eklendi', (v) => ({ ...v, hedefler: [...v.hedefler, { ...x, id: yeniId('h') }] }));
+    d()('Görev eklendi', (v) => ({ ...v, hedefler: [...v.hedefler, { ...x, id: yeniId('h') }] }));
   },
-  hedefGuncelle(id: string, x: Partial<HaftalikHedef>, aciklama = 'Hedef güncellendi', sessiz = false) {
-    d()(aciklama, (v) => ({ ...v, hedefler: v.hedefler.map((o) => (o.id === id ? { ...o, ...x } : o)) }), { sessiz });
+  hedefGuncelle(id: string, x: Partial<HaftalikHedef>, aciklama = 'Görev güncellendi') {
+    d()(aciklama, (v) => ({ ...v, hedefler: v.hedefler.map((o) => (o.id === id ? { ...o, ...x } : o)) }));
   },
   hedefSil(id: string) {
-    d()('Hedef silindi', (v) => ({ ...v, hedefler: v.hedefler.filter((o) => o.id !== id) }));
+    d()('Görev silindi', (v) => ({ ...v, hedefler: v.hedefler.filter((o) => o.id !== id) }));
   },
   /** Geçen haftanın bitmemiş hedeflerini bu haftaya taşır */
   hedefleriTasi(ogrenciId: string, eskiHafta: string, yeniHafta: string) {
-    d()('Bitmeyen hedefler bu haftaya taşındı', (v) => {
+    d()('Bitmeyen görevler bu haftaya taşındı', (v) => {
       const tasinacak = v.hedefler.filter((h) => h.ogrenciId === ogrenciId && h.hafta === eskiHafta && !h.tamam);
       return {
         ...v,
         hedefler: [
           ...v.hedefler,
-          ...tasinacak.map((h) => ({ ...h, id: yeniId('h'), hafta: yeniHafta, cozulenSoru: 0 })),
+          ...tasinacak.map((h) => ({ ...h, id: yeniId('h'), hafta: yeniHafta, cozulenSoru: h.hedefSoru ? 0 : undefined })),
         ],
       };
     });
   },
 
-  konuDurumuAyarla(ogrenciId: string, anahtar: string, durum: KonuDurumu | null) {
-    d()(
-      'Konu durumu kaydedildi',
-      (v) => {
-        const ogr = { ...(v.konuDurumlari[ogrenciId] ?? {}) };
-        if (durum) ogr[anahtar] = durum;
-        else delete ogr[anahtar];
-        return { ...v, konuDurumlari: { ...v.konuDurumlari, [ogrenciId]: ogr } };
-      },
-      { sessiz: true },
-    );
+  konuDurumuAyarla(ogrenciId: string, anahtar: string, durum: KonuDurumu | null, aciklama: string) {
+    d()(aciklama, (v) => {
+      const ogr = { ...(v.konuDurumlari[ogrenciId] ?? {}) };
+      if (durum) ogr[anahtar] = durum;
+      else delete ogr[anahtar];
+      return { ...v, konuDurumlari: { ...v.konuDurumlari, [ogrenciId]: ogr } };
+    });
   },
 
   // ----- Tatiller -----

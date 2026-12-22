@@ -29,7 +29,7 @@ Uygulama telefonda çalışan bir web uygulamasıdır (PWA): bir bağlantıyla a
 
 **Ödemeler**
 - Dört ücret tipi: saatlik, ders başı, aylık sabit (başlangıç gününde her ay), paket (ör. 4 ders peşin). Koçluk için ayrı aylık ücret.
-- Kimin ne kadar borcu olduğu, son ödeme tarihi, kalem kalem **hesap dökümü** (yazdırılabilir).
+- Kimin ne kadar borcu olduğu, son ödeme tarihi, kalem kalem **hesap dökümü** (yazdırılabilir). Yanlış yazılan ödeme sonradan düzeltilebilir ya da silinebilir.
 - **Ücret geçmişi**: ücret değişince yeni ücretin başladığı gün sorulur; eski dersler eski ücretle kalır. Koçluk kapatılınca geçmiş koçluk ücretleri silinmez; ayrılıp dönen öğrenciye aradaki aylar yazılmaz.
 - **Ödeme aldım**: borcu olanlar listenin başında; öğrenci seçilince borcun tamamı kendiliğinden yazılır.
 - Aylık rapor: alınan ödeme, ders sayısı/saati, son 6 ayın grafiği, öğrenci öğrenci döküm.
@@ -106,17 +106,19 @@ Adres herkese açık olsa bile kimse annenizin bilgilerini göremez: bilgiler su
 npm test
 ```
 
-45 birim testi:
+77 birim testi:
 - Tarih, para, telefon, Türkçe ekler, mesajlar, program/çakışma/boş saat, ücret tipleri (saatlik, ders başı, aylık, paket, koçluk, erteleme), aylık rapor, net hesabı, örnek veri.
 - Ücretin zamana yayılan kuralları için 16 geri dönüş testi (`src/domain/donemler.test.ts`): ders saati bugünden değişince o günün dersi kaybolmuyor, ertelenen ders yeni düzenli dersle çakışınca iki kez sayılmıyor, zam eski dersleri etkilemiyor, koçluk kapatılınca geçmiş ücretler kalıyor, sonradan açılan koçluk geriye dönük işlemiyor, ayrılıp dönen öğrenciye aradaki aylar yazılmıyor, paket tarihi kaymıyor.
+- Kod incelemesinde bulunan hatalar için geri dönüş testleri (`src/domain/kurallar.test.ts`, `src/store/depo.test.ts`): tutar okuma, mesajların gün adı, takvim dosyası, boş saatler, telafi listesi, başlangıç günü düzeltme, geri dönen öğrenci, geri alma, bozuk veri.
 
 ```powershell
 npm run e2e
 ```
 
-8 uçtan uca test (telefon boyutunda, bilgisayardaki Edge ile; Chrome için `$env:KANAL='chrome'; npm run e2e`):
+16 uçtan uca test (telefon boyutunda, bilgisayardaki Edge ile; Chrome için `$env:KANAL='chrome'; npm run e2e`):
 - İlk açılış → ilk öğrenci sihirbazı → öğrenci sayfası → sayfa yenilenince bilgiler duruyor
-- Telefonun geri tuşu açık pencereyi kapatıyor
+- Telefonun geri tuşu açık pencereyi kapatıyor, yarım kalan formu silmiyor ve pencereler kapandıktan sonra boşa gitmiyor
+- Ödeme düzeltme/silme, bütün bilgileri silmekten vazgeçme, AYT denemesi kaydetme
 - Ders yapıldı / geri al, ders iptali (iki adımlı soru) → telafi listesi, ödeme alma → borç listesi
 - 24 sayfa ve açık pencere için **axe WCAG 2.1 AA denetimi: 0 hata**
 - "Çok büyük" yazı boyutunda hiçbir sayfa yana taşmıyor
@@ -140,7 +142,9 @@ src/
     program.ts     Haftalık program → ders olayları, çakışma, boş saatler, telafi
     hesap.ts       Ücret tipleri, borç/ödeme, hesap dökümü, aylık rapor
     kocluk.ts      Net hesabı, TYT/AYT testleri, haftalık görevler
-    donemler.ts    Ücret geçmişi, koçluk dönemleri, ara verme, ders saati değişikliği
+    donemler.ts    Ücret geçmişi, koçluk dönemleri, ara verme, ders saati ve başlangıç günü değişikliği
+    odeme.ts       Ödeme yöntemleri, tutar denetimi
+    ogrenci.ts     Sınıf yazısı, mesajın gideceği numara
     mesajlar.ts    WhatsApp mesaj şablonları
     konular.ts     Konu listeleri (data/konular.json)
   store/       Depolama (zustand + localStorage), geri al, otomatik yedek, sürüm göçü, örnek veri

@@ -10,7 +10,8 @@ import { bosSaatler, dersOlaylari, telafiBekleyenler, VARSAYILAN_CALISMA, type C
 import { bosSaatlerMesaji } from '../domain/mesajlar';
 import { KONU_KAYNAK_NOTU } from '../domain/konular';
 import type { DersKaydi, Gun } from '../domain/types';
-import { bugun, gunEkle, GUN_ADLARI, haftaBasi, haftaninGunu, kisaTarih, sureYazi, uzunTarih } from '../lib/tarih';
+import { aralikYazi, bugun, gunEkle, GUN_ADLARI, haftaBasi, haftaninGunu, kisaTarih, simdikiDakika, sureYazi, uzunTarih } from '../lib/tarih';
+import { useSimdi } from '../lib/useSimdi';
 import { dosyaPaylas, whatsappMetinPaylas } from '../lib/paylas';
 import { googleTakvimLinki, programIcs } from '../lib/takvim';
 import { iphoneMu } from '../lib/kurulum';
@@ -24,8 +25,8 @@ export function TakvimeEkle() {
     .filter((s) => (!s.bitis || s.bitis >= bugunT) && veri.ogrenciler.some((o) => o.id === s.ogrenciId && !o.ayrilisTarihi))
     .sort((a, b) => a.gun - b.gun || a.saat.localeCompare(b.saat));
   const ad = (id: string) => veri.ogrenciler.find((o) => o.id === id)?.ad ?? '';
-  const ilkTarih = (gun: Gun) => {
-    let t = bugunT;
+  const ilkTarih = (gun: Gun, enErken: string) => {
+    let t = enErken > bugunT ? enErken : bugunT;
     while (haftaninGunu(t) !== gun) t = gunEkle(t, 1);
     return t;
   };
@@ -33,7 +34,7 @@ export function TakvimeEkle() {
   const icsPaylas = async () => {
     await dosyaPaylas({
       dosyaAdi: 'ozel-dersler.ics',
-      icerik: programIcs({ program: veri.program, ogrenciler: veri.ogrenciler, bugunT }),
+      icerik: programIcs({ program: veri.program, ogrenciler: veri.ogrenciler, tatiller: veri.tatiller, bugunT }),
       tur: 'text/calendar',
       baslik: 'Özel ders programı',
     });
@@ -72,7 +73,8 @@ export function TakvimeEkle() {
                     style={{ marginTop: '0.5rem' }}
                     href={googleTakvimLinki({
                       baslik: `${s.tur === 'kocluk' ? 'Koçluk' : 'Ders'}: ${ad(s.ogrenciId)}`,
-                      tarih: ilkTarih(s.gun),
+                      tarih: ilkTarih(s.gun, s.baslangic),
+                      bitis: s.bitis,
                       saat: s.saat,
                       sureDk: s.sureDk,
                       haftalik: true,
@@ -156,7 +158,7 @@ export function Tatiller() {
   const [bas, setBas] = useState(bugunT);
   const [bit, setBit] = useState(gunEkle(bugunT, 3));
   const etkilenen = useMemo(
-    () => (bas <= bit ? dersOlaylari(veri, bas, bit, bugunT).filter((o) => !o.kayit?.ekDers && o.durum === 'planli').length : 0),
+    () => (bas <= bit ? dersOlaylari(veri, bas, bit, bugunT).filter((o) => !o.kayit?.ekDers && (o.durum === 'planli' || (o.durum === 'yapildi' && o.otomatik))).length : 0),
     [veri, bas, bit, bugunT],
   );
   const tatiller = [...veri.tatiller].sort((a, b) => b.bas.localeCompare(a.bas));
@@ -202,7 +204,7 @@ export function Tatiller() {
               <li key={t.id} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 0.25rem' }}>
                 <span className="satir__govde">
                   <span className="satir__ad" style={{ display: 'block' }}>{t.ad}</span>
-                  <span className="satir__alt">{kisaTarih(t.bas, bugunT)} – {kisaTarih(t.bit, bugunT)}</span>
+                  <span className="satir__alt">{aralikYazi(t.bas, t.bit, bugunT)}</span>
                 </span>
                 <button
                   type="button"
@@ -231,7 +233,8 @@ const HAFTA_SONU_BIT = ['18:00', '19:00', '20:00', '21:00'];
 
 export function BosSaatler() {
   const veri = useDepo((s) => s.veri);
-  const bugunT = bugun();
+  const simdi = useSimdi();
+  const bugunT = bugun(simdi);
   const [gelecek, setGelecek] = useState(false);
   const [ayarAcik, setAyarAcik] = useState(false);
   const c = veri.ayarlar.calisma ?? { haftaIci: { bas: '16:00', bit: '21:00' }, haftaSonu: { bas: '10:00', bit: '19:00' } };
@@ -239,7 +242,8 @@ export function BosSaatler() {
   for (const g of [1, 2, 3, 4, 5] as Gun[]) calisma[g] = c.haftaIci;
   for (const g of [6, 7] as Gun[]) calisma[g] = c.haftaSonu;
   const pazartesi = gunEkle(haftaBasi(bugunT), gelecek ? 7 : 0);
-  const gunler = bosSaatler(veri, pazartesi, bugunT, calisma).filter((g) => g.tarih >= bugunT);
+  const gunler = bosSaatler(veri, pazartesi, bugunT, calisma, 60, simdikiDakika(simdi)).filter((g) => g.tarih >= bugunT);
+  const hicYok = gunler.every((g) => !g.araliklar.length);
   const kaydet = (p: Partial<typeof c>) => islemler.ayarlariGuncelle({ calisma: { ...c, ...p } }, 'Çalışma saatleri kaydedildi');
 
   return (
@@ -268,10 +272,10 @@ export function BosSaatler() {
             </li>
           ))}
         </ul>
-        <button type="button" className="dugme dugme--whatsapp dugme--tam" style={{ marginTop: '1rem' }} onClick={() => whatsappMetinPaylas(bosSaatlerMesaji({ ogretmen: veri.ayarlar.ogretmenAdi, gunler }))}>
+        <button type="button" className="dugme dugme--whatsapp dugme--tam" style={{ marginTop: '1rem' }} disabled={hicYok} onClick={() => whatsappMetinPaylas(bosSaatlerMesaji({ ogretmen: veri.ayarlar.ogretmenAdi, gunler }))}>
           <MessageCircle aria-hidden /> WhatsApp ile gönder
         </button>
-        <p className="ipucu" style={{ marginTop: '0.5rem' }}>WhatsApp açılınca kime göndereceğinizi seçin.</p>
+        <p className="ipucu" style={{ marginTop: '0.5rem' }}>{hicYok ? 'Bu hafta boş saat kalmadı.' : 'WhatsApp açılınca kime göndereceğinizi seçin.'}</p>
 
         <button type="button" className="dugme dugme--sade dugme--tam" style={{ marginTop: '1.5rem' }} aria-expanded={ayarAcik} onClick={() => setAyarAcik(!ayarAcik)}>
           {ayarAcik ? 'Çalışma saatlerini gizle' : 'Çalışma saatlerimi değiştir'}
@@ -307,7 +311,14 @@ export function BosSaatler() {
 
 export function KonularSayfasi({ id }: { id: string }) {
   const o = useDepo((s) => s.veri.ogrenciler.find((x) => x.id === id));
-  if (!o) return null;
+  if (!o) {
+    return (
+      <>
+        <Baslik baslik="Öğrenci bulunamadı" geriYolu="/ogrenciler" />
+        <main className="sayfa" />
+      </>
+    );
+  }
   return (
     <>
       <Baslik baslik="Konu takibi" alt={o.ad} geriYolu={`/ogrenci/${o.id}`} />
@@ -327,9 +338,10 @@ export function KonularSayfasi({ id }: { id: string }) {
 
 const SSS: { s: string; c: string }[] = [
   { s: 'Ders yapıldı, bir şey yapmam gerekiyor mu?', c: 'Hayır. İsterseniz "Bugün" sayfasında yeşil "Yapıldı" düğmesine dokunun. Dokunmasanız da gün bitince ders kendiliğinden "yapıldı" sayılır.' },
-  { s: 'Ders iptal oldu, ne yapmalıyım?', c: '"Bugün" ya da "Program" sayfasında derse dokunun, "Yapılmadı" deyin ve kimin iptal ettiğini seçin. Telafi yapılacaksa işaretli bırakın; "Telafi bekleyenler" listesine eklenir.' },
+  { s: 'Ders iptal oldu, ne yapmalıyım?', c: '"Bugün" ya da "Program" sayfasında derse dokunun, "Yapılmadı" deyin ve kimin iptal ettiğini seçin. Telafi yapılacaksa "Evet, telafi yapacağız"a dokunun; ders "Telafi bekleyenler" listesine eklenir.' },
   { s: 'Dersi başka bir güne aldık.', c: 'Derse dokunun → "Yapılmadı / ertelendi" → "Başka bir güne aldık". Yeni günü ve saati seçin. İsterseniz veliye yeni saati WhatsApp ile bildirebilirsiniz.' },
   { s: 'Veli ödeme yaptı.', c: '"Ödeme" sekmesinde büyük "Ödeme aldım" düğmesine dokunun, öğrenciyi seçin. Borcun tamamı kendiliğinden yazılır; farklıysa değiştirip "Kaydet"e basın.' },
+  { s: 'Ödemeyi yanlış yazdım.', c: '"Ödeme" sekmesindeki "Son alınan ödemeler" listesinde o ödemeye dokunun. Tutarı ya da tarihi düzeltip "Kaydet"e basın; hiç almadıysanız "Bu ödemeyi sil"e dokunun. Daha eski ödemeler öğrencinin "Hesap dökümü" sayfasındadır.' },
   { s: 'Borç nasıl hesaplanıyor?', c: 'Saatlik ya da ders başı ücrette yapılan her ders borca eklenir. Aylık ücrette her ay aynı gün bir aylık ücret eklenir. Pakette paket bitince yeni paket ücreti eklenir. Öğrencinin "Hesap dökümü" sayfası hepsini kalem kalem gösterir.' },
   { s: 'Öğrencinin ders günü kalıcı olarak değişti.', c: 'Öğrencinin sayfasında "Ders saatleri" bölümünde eski saate dokunun, yeni günü ve saati seçin. Geçmiş dersler ve ödemeler bozulmaz.' },
   { s: 'Bayram ya da tatil var, dersler olmayacak.', c: '"Program" sayfasının altındaki "Tatil / izin ekle" düğmesine dokunun, ilk ve son günü seçin. O günlerdeki bütün dersler tek seferde iptal olur.' },

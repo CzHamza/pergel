@@ -2,19 +2,20 @@ import { useRef, useState } from 'react';
 import { CalendarDays, Check, RotateCcw, Share2, Trash2, TriangleAlert, Undo2, Upload } from 'lucide-react';
 import { Baslik } from '../components/Iskelet';
 import { MetinAlani, Secimler, TarihAlani } from '../components/Alanlar';
-import { onayIste } from '../components/Onay';
+import { onayIste, secimIste } from '../components/Onay';
 import { useYardim } from '../components/Yardim';
 import { AnaEkranaEkle } from '../components/AnaEkranaEkle';
-import { bosVeri, islemler, islemOncesiYedek, otomatikYedekler, otomatikYedekOku, useDepo } from '../store/depo';
+import { bosVeri, islemler, ornekMi, islemOncesiYedek, otomatikYedekler, otomatikYedekOku, useDepo } from '../store/depo';
 import { veriDogrula, goc } from '../store/goc';
 import { ornekVeri } from '../store/ornekVeri';
 import type { Veri, YaziBoyutu } from '../domain/types';
-import { bugun, kisaTarih } from '../lib/tarih';
+import { bugun, isoTarih, kisaTarih } from '../lib/tarih';
 import { dosyaOku, dosyaPaylas } from '../lib/paylas';
 import { git } from '../lib/rota';
 import { UYGULAMA_ADI, YEDEK_DOSYA_ONEKI } from '../lib/uygulama';
 
-export async function yedekAl(): Promise<void> {
+/** Yedek dosyasını paylaşır ya da indirir. Kullanıcı vazgeçtiyse false döner. */
+async function yedekAl(): Promise<boolean> {
   const v = useDepo.getState().veri;
   const sonuc = await dosyaPaylas({
     dosyaAdi: `${YEDEK_DOSYA_ONEKI}-${bugun()}.txt`,
@@ -23,9 +24,10 @@ export async function yedekAl(): Promise<void> {
     baslik: `${UYGULAMA_ADI} yedeği`,
     metin: `${UYGULAMA_ADI} yedeği (${kisaTarih(bugun())}). Bu dosyayı silmeyin; telefon değişirse bununla geri yüklenir.`,
   });
-  if (sonuc === 'vazgecildi') return;
-  islemler.ayarlariGuncelle({ sonYedek: new Date().toISOString() }, '', true);
+  if (sonuc === 'vazgecildi') return false;
+  islemler.ayarlariSessizceYaz({ sonYedek: new Date().toISOString() });
   useDepo.getState().bildir(sonuc === 'paylasildi' ? 'Yedek gönderildi' : 'Yedek dosyası indirildi (İndirilenler klasörü)', 'basari');
+  return true;
 }
 
 function ozet(v: Veri): string {
@@ -64,6 +66,7 @@ export function Ayarlar() {
   };
 
   const yedekler = yedeklerAcik ? otomatikYedekler() : [];
+  const kendiOgrencileri = veri.ogrenciler.filter((o) => !ornekMi(o.id)).length;
 
   return (
     <>
@@ -95,7 +98,7 @@ export function Ayarlar() {
               onDegis={setAd}
             />
             {ad !== veri.ayarlar.ogretmenAdi && (
-              <button type="button" className="dugme dugme--ana dugme--tam" onClick={() => islemler.ayarlariGuncelle({ ogretmenAdi: ad.trim() }, 'Adınız kaydedildi')}>
+              <button type="button" className="dugme dugme--ana dugme--tam" onClick={() => { setAd(ad.trim()); islemler.ayarlariGuncelle({ ogretmenAdi: ad.trim() }, 'Adınız kaydedildi'); }}>
                 <Check aria-hidden /> Adımı kaydet
               </button>
             )}
@@ -108,7 +111,7 @@ export function Ayarlar() {
           {veri.ayarlar.sonYedek ? (
             <div className="uyari uyari--yesil" style={{ marginTop: '0.5rem' }}>
               <Check aria-hidden />
-              <span>Son yedek: {kisaTarih(veri.ayarlar.sonYedek.slice(0, 10))}</span>
+              <span>Son yedek: {kisaTarih(isoTarih(new Date(veri.ayarlar.sonYedek)))}</span>
             </div>
           ) : (
             <div className="uyari uyari--sari" style={{ marginTop: '0.5rem' }}>
@@ -120,7 +123,7 @@ export function Ayarlar() {
             </div>
           )}
           <div className="dugme-yigini" style={{ marginTop: '0.75rem' }}>
-            <button type="button" className="dugme dugme--ana dugme--tam" onClick={yedekAl}>
+            <button type="button" className="dugme dugme--ana dugme--tam" onClick={() => void yedekAl()}>
               <Share2 aria-hidden /> Yedek al ve gönder
             </button>
             <button type="button" className="dugme dugme--ikincil dugme--tam" onClick={() => dosyaRef.current?.click()}>
@@ -162,7 +165,7 @@ export function Ayarlar() {
                         className="dugme dugme--ikincil dugme--kucuk"
                         onClick={async () => {
                           const v = otomatikYedekOku(y.tarih);
-                          if (!v) return;
+                          if (!v) return useDepo.getState().bildir('Bu yedek okunamadı. Başka bir gün deneyin.', 'hata');
                           if (await onayIste({ baslik: `${kisaTarih(y.tarih.slice(0, 10))} tarihine dönülsün mü?`, metin: `O günkü bilgiler (${ozet(v)}) geri gelecek. Sonradan yaptığınız değişiklikler kaybolur.`, evet: 'Evet, o güne dön' })) {
                             islemOncesiYedek(veri, '(eski güne dönmeden önce)');
                             islemler.tumVeriyiDegistir(v, 'Eski yedeğe dönüldü');
@@ -236,10 +239,9 @@ export function Ayarlar() {
                 className="dugme dugme--ana dugme--tam"
                 style={{ marginTop: '0.75rem' }}
                 onClick={async () => {
-                  if (await onayIste({ baslik: 'Örnekler silinsin mi?', metin: 'Örnek öğrenciler, dersler ve ödemeler silinecek. Sonra kendi öğrencilerinizi eklersiniz.', evet: 'Evet, örnekleri sil' })) {
-                    const b = bosVeri();
-                    islemler.tumVeriyiDegistir({ ...b, ayarlar: { ...b.ayarlar, ogretmenAdi: veri.ayarlar.ogretmenAdi, yaziBoyutu: veri.ayarlar.yaziBoyutu, ilkKurulumTamam: true } }, 'Örnekler silindi');
-                    git('/ogrenci-ekle', { degistir: true });
+                  if (await onayIste({ baslik: 'Örnekler silinsin mi?', metin: `Örnek öğrenciler, dersleri ve ödemeleri silinecek. ${kendiOgrencileri ? `Sizin eklediğiniz ${kendiOgrencileri} öğrenci kalacak.` : 'Sonra kendi öğrencilerinizi eklersiniz.'}`, evet: 'Evet, örnekleri sil' })) {
+                    islemler.ornekleriSil();
+                    git(kendiOgrencileri ? '/ogrenciler' : '/ogrenci-ekle', { degistir: true });
                   }
                 }}
               >
@@ -276,15 +278,14 @@ export function Ayarlar() {
             className="dugme dugme--tehlike-cizgi dugme--tam"
             style={{ marginTop: '1rem' }}
             onClick={async () => {
-              const ilk = await onayIste({
+              const yedekle = await secimIste({
                 baslik: 'Bütün bilgiler silinsin mi?',
                 metin: 'Bütün öğrenciler, dersler, ödemeler ve koçluk kayıtları silinir. Silmeden önce yedek almanızı öneririm.',
                 evet: 'Önce yedek al',
-                hayir: 'Vazgeç',
+                hayir: 'Yedek almadan devam et',
               });
-              if (ilk) {
-                await yedekAl();
-              }
+              // Pencere kapatıldıysa ya da yedekten vazgeçildiyse silmeye geçilmez
+              if (yedekle === null || (yedekle && !(await yedekAl()))) return;
               const ikinci = await onayIste({
                 baslik: 'Emin misiniz?',
                 metin: 'Bu işlemden sonra bilgiler yalnızca yedek dosyasından geri yüklenebilir.',

@@ -53,10 +53,10 @@ export function ProgramSatiriPenceresi({ ogrenci, satir, onKapat }: { ogrenci: O
           etiket="Hangi gün?"
           secenekler={([1, 2, 3, 4, 5, 6, 7] as Gun[]).map((g) => ({ deger: g, etiket: GUN_ADLARI[g] }))}
           deger={gun}
-          onDegis={setGun}
+          onDegis={(g) => { setGun(g); setHata(null); }}
           sutun="ikili"
         />
-        <SaatSecici etiket="Saat kaçta?" deger={saat} onDegis={setSaat} />
+        <SaatSecici etiket="Saat kaçta?" deger={saat} onDegis={(s) => { setSaat(s); setHata(null); }} />
         <SureSecici deger={sure} onDegis={setSure} />
         {ogrenci.kocluk?.aktif && (
           <Secimler

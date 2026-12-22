@@ -30,6 +30,9 @@ const SAYFALAR = [
   '/yardim',
 ];
 
+// Sayfalar bağımsız gruplara bölünür ki aynı anda denetlenebilsin; her sayfa yine denetlenir
+const GRUPLAR = [0, 1, 2].map((g) => SAYFALAR.filter((_, i) => i % 3 === g));
+
 async function ornekleriYukle(page: Page) {
   await page.goto('/');
   await page.evaluate(() => localStorage.clear());
@@ -44,10 +47,10 @@ async function denetle(page: Page, ad: string) {
   return ozet;
 }
 
-test('ana sayfalar erişilebilirlik denetiminden geçer', async ({ page }) => {
+for (const [g, sayfalar] of GRUPLAR.entries()) test(`ana sayfalar erişilebilirlik denetiminden geçer (${g + 1}/${GRUPLAR.length})`, async ({ page }) => {
   await ornekleriYukle(page);
   const hatalar: string[] = [];
-  for (const yol of SAYFALAR) {
+  for (const yol of sayfalar) {
     await page.evaluate((y) => (location.hash = `#${y}`), yol);
     await page.waitForTimeout(250);
     await expect(page.locator('h1').first()).toBeVisible();

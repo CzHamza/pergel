@@ -24,12 +24,14 @@ export function EkDersPenceresi(p: {
   const [sure, setSure] = useState(p.telafiIcin?.sureDk ?? 60);
   const [tur, setTur] = useState<DersTuru>(p.telafiIcin?.tur ?? 'ders');
 
+  const haftalikDersi = (id?: string) => veri.program.find((s) => s.ogrenciId === id && !s.bitis && s.tur === 'ders');
+
   useEffect(() => {
     if (!p.acik) return;
     const oid = p.telafiIcin?.ogrenciId ?? p.ogrenciId;
     setOgrenciId(oid);
     setTarih(p.tarih ?? bugun());
-    const ilkSatir = veri.program.find((s) => s.ogrenciId === oid && !s.bitis);
+    const ilkSatir = haftalikDersi(oid);
     setSaat(p.telafiIcin?.saat ?? ilkSatir?.saat ?? '17:00');
     setSure(p.telafiIcin?.sureDk ?? ilkSatir?.sureDk ?? 60);
     setTur(p.telafiIcin?.tur ?? 'ders');
@@ -45,11 +47,11 @@ export function EkDersPenceresi(p: {
           <p style={{ marginBottom: '0.75rem' }}>Hangi öğrenci için?</p>
           <OgrenciListesiSecici onSec={(id) => {
             setOgrenciId(id);
-            const ilk = veri.program.find((s) => s.ogrenciId === id && !s.bitis);
-            if (ilk) {
-              setSaat(ilk.saat);
-              setSure(ilk.sureDk);
-            }
+            const ilk = haftalikDersi(id);
+            setSaat(ilk?.saat ?? '17:00');
+            setSure(ilk?.sureDk ?? 60);
+            // Önceki öğrenci için "koçluk" seçilmiş olabilir; bu öğrencide ücretsiz ders oluşmasın
+            setTur('ders');
           }} />
         </>
       ) : (
