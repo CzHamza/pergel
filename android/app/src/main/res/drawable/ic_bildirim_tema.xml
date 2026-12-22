@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Temalı simgeler" açıkken ana ekranda görünen tek renkli simge -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/ic_bildirim" android:inset="32%" />

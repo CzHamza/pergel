@@ -9,6 +9,7 @@ import { DersPenceresi } from '../components/DersPenceresi';
 import { EkDersPenceresi } from '../components/EkDersPenceresi';
 import { DurumRozeti } from '../components/DurumRozeti';
 import { GecenDers } from '../components/GecenDers';
+import { HatirlatmaKarti } from '../components/Hatirlatmalar';
 import { konuYazi } from '../domain/dersNotu';
 import { useYardim } from '../components/Yardim';
 import { git } from '../lib/rota';
@@ -99,6 +100,8 @@ export function Bugun() {
             </span>
           </div>
         )}
+
+        <HatirlatmaKarti />
 
         {aktifOgrenci === 0 && (
           <BosDurum Simge={UserPlus} baslik="Hoş geldiniz" metin="Önce öğrencilerinizi ve ders saatlerini ekleyelim. Bir kere eklemeniz yeterli, her hafta kendiliğinden tekrar eder.">

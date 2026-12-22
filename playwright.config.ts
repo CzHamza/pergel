@@ -19,10 +19,11 @@ export default defineConfig({
     actionTimeout: 10_000,
     trace: 'retain-on-failure',
   },
-  webServer: {
-    command: 'npx vite --port 5173 --strictPort',
-    url: 'http://localhost:5173',
+  // 5173: internet sitesi, 5174: Android uygulamasının arayüzü (android.spec.ts)
+  webServer: ['--port 5173', '--port 5174 --mode android'].map((ayar) => ({
+    command: `npx vite --strictPort ${ayar}`,
+    url: `http://localhost:${ayar.slice(7, 11)}`,
     reuseExistingServer: true,
     timeout: 60_000,
-  },
+  })),
 });

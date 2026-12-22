@@ -1,7 +1,15 @@
 node_modules
 dist
+dist-android
+cikti
 dev-dist
 test-results
 playwright-report
 *.log
+*.apk
+*.aab
+# İmza anahtarı depoya girmez (depo herkese açık)
+*.jks
+*.keystore
+keystore.properties
 .DS_Store
