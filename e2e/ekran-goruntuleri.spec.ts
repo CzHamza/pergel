@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
 // Kullanım kılavuzu için ekran görüntüleri üretir: docs/ekran/*.png
-// Çalıştırma: npx playwright test e2e/ekran-goruntuleri.spec.ts
+// Çalıştırma: EKRAN=1 npx playwright test e2e/ekran-goruntuleri.spec.ts
 
 test.skip(!process.env.EKRAN, 'Yalnızca EKRAN=1 ile çalışır');
 test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
@@ -13,6 +13,8 @@ async function cek(page: Page, ad: string, yol?: string) {
     await page.evaluate(() => window.scrollTo(0, 0));
   }
   await page.waitForTimeout(150);
+  // Hata ekranının görüntüsü kılavuza girmesin
+  await expect(page.getByText('Bir sorun oluştu')).toHaveCount(0);
   await page.screenshot({ path: `docs/ekran/${ad}.png` });
 }
 
@@ -24,8 +26,8 @@ test('ekran görüntüleri', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Önce örneklerle denemek istiyorum' }).click();
   await expect(page.getByRole('heading', { name: 'Bugün', level: 1 })).toBeVisible();
-  // Bildirim kaybolsun
-  await page.evaluate(() => document.querySelector<HTMLElement>('.bildirim')?.remove());
+  // Bildirim görünmesin. Öğe silinmez: süresi dolunca React kaldıramaz ve uygulama hata ekranına düşer
+  await page.addStyleTag({ content: '.bildirim { display: none !important; }' });
   await cek(page, '02-bugun');
 
   await page.getByRole('button', { name: /ders yapılmadı/ }).first().click();
@@ -52,4 +54,17 @@ test('ekran görüntüleri', async ({ page }) => {
   await cek(page, '18-bos-saatler', '/bos-saatler');
   await cek(page, '19-tatiller', '/tatiller');
   await cek(page, '20-yardim', '/yardim');
+
+  // Yeni öğrenci, 4. adım: haftada birden fazla gün seçimi
+  await page.evaluate(() => (location.hash = '#/ogrenci-ekle'));
+  await page.getByLabel('Öğrencinin adı soyadı').fill('Deniz Yıldız');
+  await page.getByRole('radio', { name: '11' }).click();
+  await page.getByRole('button', { name: 'İleri' }).click();
+  await page.getByRole('button', { name: 'İleri' }).click();
+  await page.getByRole('radio', { name: 'Hayır' }).click();
+  await page.getByRole('button', { name: 'İleri' }).click();
+  await page.getByRole('checkbox', { name: 'Salı' }).click();
+  await page.getByRole('checkbox', { name: 'Perşembe' }).click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await cek(page, '21-ders-gunleri');
 });
