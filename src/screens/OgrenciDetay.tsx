@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Baslik, BosDurum } from '../components/Iskelet';
 import { iletisim, sinifYazi } from '../domain/ogrenci';
+import { konuYazi, ODEV_DURUM_ADLARI } from '../domain/dersNotu';
 import { ayrilincaKapananSaatler } from '../domain/donemler';
 import { useYardim } from '../components/Yardim';
 import { onayIste, secimIste } from '../components/Onay';
@@ -85,6 +86,28 @@ export function OgrenciDetay({ id }: { id: string }) {
     }
     islemler.ogrenciGeriDondu(o.id, saatleriAc);
   };
+
+  const calismayiBitir = async () => {
+    const evet = await onayIste({
+      baslik: `${o.ad} ile çalışmayı bitiriyor musunuz?`,
+      metin: `Bundan sonraki dersleri programdan kalkar ve yeni ücret yazılmaz. Geçmiş dersleri ve ödemeleri silinmez.${h.bakiye > 0.009 ? ` ${tl(h.bakiye)} borcu Ödeme sayfasında görünmeye devam eder.` : ''} Geri dönerse yeniden başlatabilirsiniz.`,
+      evet: 'Evet, bitir',
+    });
+    if (!evet) return;
+    // Bugünkü ders programda kalırsa gün bitince "yapıldı" sayılıp borca yazılırdı
+    const bugunku = dersler.filter((d) => d.tarih === bugunT && d.durum === 'planli').reverse();
+    let sonDersBugun: boolean | null = true;
+    if (bugunku.length) {
+      sonDersBugun = await secimIste({
+        baslik: 'Bugünkü ders yapılacak mı?',
+        metin: `Bugün saat ${bugunku.map((d) => d.saat).join(' ve ')} için programda ders görünüyor.`,
+        evet: 'Evet, bugün son dersimiz',
+        hayir: 'Hayır, bugünkü ders de iptal',
+      });
+      if (sonDersBugun === null) return;
+    }
+    islemler.ogrenciAyrildi(o.id, bugunT, sonDersBugun ? [] : bugunku);
+  };
   const gelecek = dersler.filter((d) => d.tarih >= bugunT).reverse().slice(0, 3);
   const gecmis = dersler.filter((d) => d.tarih < bugunT);
   const gosterilenGecmis = tumDersler ? gecmis : gecmis.slice(0, 6);
@@ -98,7 +121,7 @@ export function OgrenciDetay({ id }: { id: string }) {
             <Archive aria-hidden />
             <span>
               <span className="uyari__baslik">{kisaTarih(o.ayrilisTarihi, bugunT)} tarihinde ayrıldı</span>
-              Geçmiş dersleri ve ödemeleri saklanıyor.
+              Haftalık dersleri programdan kalktı. Geçmiş dersleri ve ödemeleri saklanıyor.
             </span>
           </div>
         )}
@@ -237,6 +260,9 @@ export function OgrenciDetay({ id }: { id: string }) {
             <button type="button" className="dugme dugme--ikincil dugme--tam" onClick={() => git(`/ogrenci/${o.id}/konular`)}>
               <BookOpen aria-hidden /> Konu takibi
             </button>
+            <button type="button" className="dugme dugme--ikincil dugme--tam" onClick={() => git(`/ogrenci/${o.id}/gelisim`)}>
+              <FileText aria-hidden /> Aylık gelişim raporu
+            </button>
           </div>
         </section>
 
@@ -284,8 +310,9 @@ export function OgrenciDetay({ id }: { id: string }) {
                       </span>
                       <span className="satir__alt" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
                         <DurumRozeti olay={d} />
-                        {d.kayit?.konu && <span>{d.kayit.konu}</span>}
+                        {konuYazi(d.kayit) && <span>{konuYazi(d.kayit)}</span>}
                       </span>
+                      {d.kayit?.odev && <span className="satir__alt" style={{ display: 'block' }}>Ödev: {d.kayit.odev}{d.kayit.odevDurumu ? ` (${ODEV_DURUM_ADLARI[d.kayit.odevDurumu].toLocaleLowerCase('tr-TR')})` : ''}</span>}
                     </span>
                     <ChevronRight aria-hidden className="ok" />
                   </button>
@@ -313,20 +340,12 @@ export function OgrenciDetay({ id }: { id: string }) {
             <Pencil aria-hidden /> Bilgileri düzenle
           </button>
           {!o.ayrilisTarihi ? (
-            <button
-              type="button"
-              className="dugme dugme--tehlike-cizgi dugme--tam"
-              onClick={async () => {
-                const evet = await onayIste({
-                  baslik: `${o.ad} ayrıldı mı?`,
-                  metin: 'Bugünden sonraki dersleri programdan kalkar ve yeni ücret yazılmaz. Geçmiş dersleri ve ödemeleri silinmez; istediğiniz zaman geri alabilirsiniz.',
-                  evet: 'Evet, ayrıldı',
-                });
-                if (evet) islemler.ogrenciAyrildi(o.id, bugunT);
-              }}
-            >
-              <Archive aria-hidden /> Öğrenci ayrıldı
-            </button>
+            <>
+              <button type="button" className="dugme dugme--tehlike-cizgi dugme--tam" onClick={calismayiBitir}>
+                <Archive aria-hidden /> Bu öğrenciyle çalışmayı bitir
+              </button>
+              <p className="ipucu">Öğrenci dersi tamamen bıraktıysa dokunun. Yalnızca bir ders olmayacaksa o derse dokunup iptal edin.</p>
+            </>
           ) : (
             <>
               <button type="button" className="dugme dugme--ikincil dugme--tam" onClick={geriDondu}>

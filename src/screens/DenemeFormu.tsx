@@ -1,10 +1,13 @@
 import { useRef, useState } from 'react';
-import { Check, Trash2, TriangleAlert } from 'lucide-react';
+import { Check, ListChecks, Trash2, TriangleAlert } from 'lucide-react';
 import { Baslik } from '../components/Iskelet';
 import { MetinAlani, Sayac, TarihAlani, ilkHatayaGit } from '../components/Alanlar';
+import { KonuSecici } from '../components/KonuSecici';
+import { Pencere } from '../components/Pencere';
 import { onayIste } from '../components/Onay';
 import { islemler, useDepo } from '../store/depo';
-import { bolumHatasi, denemeBolumleri, net, netYazi, toplamNet } from '../domain/kocluk';
+import { konuAdi, tumListeler } from '../domain/konular';
+import { bolumHatasi, denemeBolumleri, matematikMi, net, netYazi, toplamNet } from '../domain/kocluk';
 import type { DenemeBolumu, DenemeTuru } from '../domain/types';
 import { bugun } from '../lib/tarih';
 import { geri, useGeriTusu } from '../lib/rota';
@@ -19,12 +22,14 @@ export function DenemeFormu({ ogrenciId, denemeId, tur: turParam }: { ogrenciId:
   const [tarih, setTarih] = useState(mevcut?.tarih ?? bugun());
   const [ilkBolumler] = useState<DenemeBolumu[]>(mevcut?.bolumler ?? denemeBolumleri(tur, o?.kocluk?.alan ?? 'SAY'));
   const [bolumler, setBolumler] = useState(ilkBolumler);
+  const [yanlisKonular, setYanlisKonular] = useState<string[]>(mevcut?.yanlisKonular ?? []);
+  const [konuSecici, setKonuSecici] = useState(false);
   const [soruDuzenle, setSoruDuzenle] = useState(false);
   const [hataGoster, setHataGoster] = useState(false);
 
   const geriYol = `/kocluk/${ogrenciId}/denemeler/${tur}`;
   const kaydedildi = useRef(false);
-  const degisti = ad !== (mevcut?.ad ?? '') || JSON.stringify(bolumler) !== JSON.stringify(ilkBolumler);
+  const degisti = ad !== (mevcut?.ad ?? '') || JSON.stringify(bolumler) !== JSON.stringify(ilkBolumler) || yanlisKonular.join() !== (mevcut?.yanlisKonular ?? []).join();
 
   const vazgec = async () => {
     if (degisti) {
@@ -61,7 +66,7 @@ export function DenemeFormu({ ogrenciId, denemeId, tur: turParam }: { ogrenciId:
       return;
     }
     kaydedildi.current = true;
-    const kayit = { ogrenciId, tarih, ad: ad.trim() || `${tur} denemesi`, tur, bolumler };
+    const kayit = { ogrenciId, tarih, ad: ad.trim() || `${tur} denemesi`, tur, bolumler, yanlisKonular: yanlisKonular.length ? yanlisKonular : undefined };
     if (mevcut) islemler.denemeGuncelle(mevcut.id, kayit);
     else islemler.denemeEkle(kayit);
     geri(geriYol);
@@ -102,6 +107,23 @@ export function DenemeFormu({ ogrenciId, denemeId, tur: turParam }: { ogrenciId:
                     Net: <strong>{netYazi(net(b))}</strong>
                   </span>
                 </p>
+                {matematikMi(b) && (
+                  <div style={{ marginTop: '0.75rem' }}>
+                    {yanlisKonular.length > 0 && (
+                      <>
+                        <strong>Yanlış yapılan konular</strong>
+                        <ul className="konu-listesi" style={{ marginTop: '0.25rem', marginBottom: '0.75rem' }}>
+                          {yanlisKonular.map((k) => (
+                            <li key={k}>{konuAdi(k)}</li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                    <button type="button" className="dugme dugme--ikincil dugme--tam" onClick={() => setKonuSecici(true)}>
+                      <ListChecks aria-hidden /> {yanlisKonular.length ? 'Yanlış konuları değiştir' : 'Yanlış yapılan konuları seç'}
+                    </button>
+                  </div>
+                )}
                 {hata && (hataGoster || bos < 0) && (
                   <p className="alan__hata" role="alert">
                     <TriangleAlert aria-hidden size={20} /> {hata}
@@ -133,6 +155,15 @@ export function DenemeFormu({ ogrenciId, denemeId, tur: turParam }: { ogrenciId:
           )}
         </div>
       </main>
+      <Pencere acik={konuSecici} onKapat={() => setKonuSecici(false)} baslik="Hangi konularda yanlış yaptı?">
+        <KonuSecici
+          ogrenciId={ogrenciId}
+          listeler={tumListeler().filter((l) => l.anahtar === tur.toLowerCase())}
+          secili={yanlisKonular}
+          onDegis={setYanlisKonular}
+          onBitti={() => setKonuSecici(false)}
+        />
+      </Pencere>
       <div className="alt-eylemler">
         <button type="button" className="dugme dugme--ikincil" onClick={vazgec}>
           Vazgeç

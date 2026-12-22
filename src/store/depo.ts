@@ -8,6 +8,7 @@ import type {
   KonuDurumu,
   Tatil,
   Odeme,
+  OdevDurumu,
   Ogrenci,
   ProgramSatiri,
   Veri,
@@ -16,6 +17,7 @@ import { yeniId } from '../lib/id';
 import { bugun } from '../lib/tarih';
 import { olayAnahtari, type DersOlayi } from '../domain/program';
 import { ogrenciyiDuzenle, ogrenciyiGeriDondur, programSatiriniDegistir, programSatiriniKaldir } from '../domain/donemler';
+import { dersNotunuYaz, ODEV_DURUM_ADLARI, type DersNotu } from '../domain/dersNotu';
 import { goc, GUNCEL_SURUM, VARSAYILAN_SINAV_TARIHI, veriDogrula } from './goc';
 
 export const DEPO_ANAHTARI = 'pergel:veri';
@@ -43,6 +45,7 @@ export function bosVeri(): Veri {
     hedefler: [],
     tatiller: [],
     konuDurumlari: {},
+    raporNotlari: {},
   };
 }
 
@@ -275,6 +278,7 @@ function ogrencileriCikar(v: Veri, cikar: (id: string) => boolean): Veri {
     gorusmeler: v.gorusmeler.filter(kalsin),
     hedefler: v.hedefler.filter(kalsin),
     konuDurumlari: Object.fromEntries(Object.entries(v.konuDurumlari).filter(([id]) => !cikar(id))),
+    raporNotlari: Object.fromEntries(Object.entries(v.raporNotlari).filter(([id]) => !cikar(id))),
   };
 }
 
@@ -305,16 +309,23 @@ export const islemler = {
     d()(aciklama, (v) => ogrenciyiDuzenle(v, id, p, bugun()));
   },
 
-  /** Öğrenci ayrıldı: geçmiş korunur, bu tarihten sonra ders ve ücret işlenmez */
-  ogrenciAyrildi(id: string, tarih: string) {
+  /**
+   * Öğrenci ayrıldı: geçmiş korunur, bu tarihten sonra ders ve ücret işlenmez.
+   * `yapilmayacak`: ayrıldığı gün için programda duran ama artık yapılmayacak dersler; iptal edilir ki
+   * gün bitince "yapıldı" sayılıp borca yazılmasın.
+   */
+  ogrenciAyrildi(id: string, tarih: string, yapilmayacak: DersOlayi[] = []) {
     const ad = useDepo.getState().veri.ogrenciler.find((o) => o.id === id)?.ad ?? 'Öğrenci';
-    d()(`${ad} ayrılanlara taşındı`, (v) => ({
-      ...v,
-      ogrenciler: v.ogrenciler.map((o) => (o.id === id ? { ...o, ayrilisTarihi: tarih } : o)),
-      program: v.program.map((s) =>
-        s.ogrenciId === id && (!s.bitis || s.bitis > tarih) ? { ...s, bitis: tarih } : s,
-      ),
-    }));
+    d()(`${ad} ayrılanlara taşındı`, (onceki) => {
+      const v = yapilmayacak.reduce((t, olay) => dersKaydiYaz(t, olay, { durum: 'ogretmen_iptal', telafi: 'gerek_yok' }), onceki);
+      return {
+        ...v,
+        ogrenciler: v.ogrenciler.map((o) => (o.id === id ? { ...o, ayrilisTarihi: tarih } : o)),
+        program: v.program.map((s) =>
+          s.ogrenciId === id && (!s.bitis || s.bitis > tarih) ? { ...s, bitis: tarih } : s,
+        ),
+      };
+    });
   },
 
   /** Ayrılan öğrenci geri döndü: aradaki dönem için ücret işlenmez, sayım bugünden başlar */
@@ -368,11 +379,25 @@ export const islemler = {
     d()(aciklama, (v) => dersKaydiYaz(v, olay, p));
   },
 
+  /** Konu, ödev ve notu yazar; seçilen konular aynı işlemde konu takibine de geçer */
+  dersNotuKaydet(olay: DersOlayi, n: DersNotu, aciklama: string) {
+    d()(aciklama, (v) => dersNotunuYaz(v, olay.ogrenciId, n, (v2, p) => dersKaydiYaz(v2, olay, p)));
+  },
+
+  /** Verilen ödevin sonraki derste nasıl geldiği; ödevin verildiği derse yazılır */
+  odevDurumuYaz(dersId: string, durum: OdevDurumu, ogrenciAdi: string) {
+    d()(`${ogrenciAdi}, ödev: ${ODEV_DURUM_ADLARI[durum].toLocaleLowerCase('tr-TR')}`, (v) => ({
+      ...v,
+      dersler: v.dersler.map((x) => (x.id === dersId ? { ...x, odevDurumu: durum } : x)),
+    }));
+  },
+
   /**
-   * İptal edilmiş ya da başka güne alınmış dersi "yapıldı"ya çevirir. Yerine ayarlanan
-   * telafi dersi de aynı işlemde kalkar; yoksa aynı ders iki kez ücretlenirdi.
+   * İptal edilmiş ya da başka güne alınmış dersi geri getirir: geçmiş ders "yapıldı", henüz
+   * zamanı gelmemiş ders "planlı" olur. Yerine ayarlanan telafi dersi de aynı işlemde kalkar;
+   * yoksa aynı ders iki kez ücretlenirdi.
    */
-  dersiYapildiyaCevir(olay: DersOlayi, aciklama: string) {
+  iptaliKaldir(olay: DersOlayi, durum: 'yapildi' | 'planli', aciklama: string) {
     d()(aciklama, (v) => {
       const silinecek = new Set<string>();
       let t = olay.kayit?.telafiDersId;
@@ -383,7 +408,7 @@ export const islemler = {
       return dersKaydiYaz(
         { ...v, dersler: v.dersler.filter((x) => !silinecek.has(x.id)) },
         olay,
-        { durum: 'yapildi', ucretli: undefined, telafi: undefined, telafiDersId: undefined },
+        { durum, ucretli: undefined, telafi: undefined, telafiDersId: undefined },
       );
     });
   },
@@ -522,6 +547,15 @@ export const islemler = {
       if (durum) ogr[anahtar] = durum;
       else delete ogr[anahtar];
       return { ...v, konuDurumlari: { ...v.konuDurumlari, [ogrenciId]: ogr } };
+    });
+  },
+
+  /** Aylık gelişim raporundaki öğretmen notu; boş yazılırsa silinir */
+  raporNotuYaz(ogrenciId: string, ay: string, metin: string) {
+    d()(metin.trim() ? 'Rapor notu kaydedildi' : 'Rapor notu silindi', (v) => {
+      const { [ay]: _eski, ...digerleri } = v.raporNotlari[ogrenciId] ?? {};
+      const notlar = metin.trim() ? { ...digerleri, [ay]: metin.trim() } : digerleri;
+      return { ...v, raporNotlari: { ...v.raporNotlari, [ogrenciId]: notlar } };
     });
   },
 

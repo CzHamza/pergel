@@ -46,5 +46,6 @@ export function goc(ham: unknown): Veri {
     hedefler: dizi(x.hedefler),
     tatiller: dizi(x.tatiller),
     konuDurumlari: nesneMi(x.konuDurumlari) ? x.konuDurumlari! : {},
+    raporNotlari: nesneMi(x.raporNotlari) ? x.raporNotlari! : {},
   };
 }

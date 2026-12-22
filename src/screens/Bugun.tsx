@@ -8,6 +8,8 @@ import { bitisSaati, bugun, dakikaya, gunEkle, gunFarki, goreceliGun, isoTarih, 
 import { DersPenceresi } from '../components/DersPenceresi';
 import { EkDersPenceresi } from '../components/EkDersPenceresi';
 import { DurumRozeti } from '../components/DurumRozeti';
+import { GecenDers } from '../components/GecenDers';
+import { konuYazi } from '../domain/dersNotu';
 import { useYardim } from '../components/Yardim';
 import { git } from '../lib/rota';
 import { tl } from '../lib/para';
@@ -141,9 +143,10 @@ export function Bugun() {
                           {o.kayit?.yerineGectigiDersId && <span className="rozet rozet--turuncu">Telafi</span>}
                           {o.durum !== 'planli' && <DurumRozeti olay={o} />}
                         </div>
-                        {o.kayit?.konu && <div className="not-kutusu">Konu: {o.kayit.konu}</div>}
+                        {konuYazi(o.kayit) && <div className="not-kutusu">Konu: {konuYazi(o.kayit)}</div>}
                       </div>
                     </div>
+                    {!iptal && <GecenDers olay={o} ogrenci={ogrenci} kisa />}
                     {o.durum === 'planli' && (
                       <div className="ders__eylemler dugme-satiri">
                         <button
@@ -158,9 +161,9 @@ export function Bugun() {
                           type="button"
                           className="dugme dugme--tehlike-cizgi"
                           onClick={() => setSecili({ olay: o, adim: 'yapilmadi' })}
-                          aria-label={`${ogrenci.ad}, saat ${o.saat}: ders yapılmadı`}
+                          aria-label={`${ogrenci.ad}, saat ${o.saat}: İptal / ertele`}
                         >
-                          <X aria-hidden /> Yapılmadı
+                          <X aria-hidden /> İptal / ertele
                         </button>
                       </div>
                     )}

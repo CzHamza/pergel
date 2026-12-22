@@ -110,7 +110,8 @@ export function ornekVeri(bugunT: string): Veri {
     sureDk: 90,
     tur: 'ders',
     durum: 'yapildi',
-    konu: 'Türev: zincir kuralı',
+    konular: ['ayt|Limit ve Türev|Türev'],
+    konu: 'zincir kuralı',
     odev: 'Kitap s. 112-118',
   });
 
@@ -127,6 +128,22 @@ export function ornekVeri(bugunT: string): Veri {
     konu: 'Fonksiyonlar: tanım ve görüntü kümesi',
     odev: '20 soru test',
   });
+
+  // Ders hafızası ve gelişim raporu için: önceki haftalarda işlenen konular ve ödevler
+  const notlu = (programId: string, haftaOnce: number, p: Pick<DersKaydi, 'konular' | 'konu' | 'odev' | 'odevDurumu'>) => {
+    const s = v.program.find((x) => x.id === programId)!;
+    const tarih = tarihGun(gunEkle(haftaBasi(bugunT), -7 * haftaOnce), s.gun);
+    dersler.push({ id: olayAnahtari(s.id, tarih), ogrenciId: s.ogrenciId, programId: s.id, tarih, saat: s.saat, sureDk: s.sureDk, tur: s.tur, durum: 'yapildi', ...p });
+  };
+  notlu('p-elif-1', 3, { konular: ['ayt|Limit ve Türev|Limit'], odev: 'Kitap s. 84-90', odevDurumu: 'yapti' });
+  notlu('p-elif-1', 2, { konular: ['ayt|Limit ve Türev|Süreklilik'], odev: 'Kitap s. 96-101', odevDurumu: 'yarim' });
+  notlu('p-elif-2', 2, { konular: ['ayt|Limit ve Türev|Türev'], konu: 'türev alma kuralları', odev: '40 soru test', odevDurumu: 'yapti' });
+  notlu('p-elif-2', 1, { konular: ['ayt|Limit ve Türev|Türev'], konu: 'soru çözümü', odev: 'Kitap s. 119-124' });
+  notlu('p-can', 1, { konular: ['tyt|Problemler|Yaş Problemleri', 'tyt|Problemler|İşçi - Havuz Problemleri'], odev: '50 problem' });
+  notlu('p-ayse', 1, { konular: ['sinif-9|Sayılar|Köklü İfadeler'], odev: 'Test 7 ve 8' });
+  notlu('p-burak', 1, { konu: 'Trigonometri tekrarı', odev: 'Kitap s. 60-64' });
+  notlu('p-deniz', 1, { konular: ['tyt|TYT Geometri|Çember ve Daire'], odev: '30 soru test' });
+  notlu('p-ece', 1, { konu: 'Yazılıya hazırlık' });
   v.dersler = dersler;
 
   // Ödemeler: çoğu ödemiş, birkaçının borcu var
@@ -176,6 +193,17 @@ export function ornekVeri(bugunT: string): Veri {
     deneme('dn-d2', 'ornek-deniz', 20, 'Özdebir TYT 2', 'TYT', 'SAY', [27, 11, 32, 15], [8, 5, 4, 3]),
     deneme('dn-d3', 'ornek-deniz', 6, '3D TYT 3', 'TYT', 'SAY', [26, 11, 34, 15], [9, 6, 3, 2]),
   ];
+
+  const yanlislar: Record<string, string[]> = {
+    'dn-e2': ['tyt|Problemler|Hareket Problemleri', 'tyt|TYT Geometri|Çember ve Daire', 'tyt|Sayılar ve Cebir|Köklü Sayılar'],
+    'dn-e3': ['tyt|Problemler|Hareket Problemleri', 'tyt|TYT Geometri|Katı Cisimler'],
+    'dn-e4': ['tyt|Problemler|Hareket Problemleri', 'tyt|TYT Geometri|Çember ve Daire'],
+    'dn-e5': ['ayt|Trigonometri|Trigonometrik Denklemler', 'ayt|İntegral|Belirsiz İntegral'],
+    'dn-e6': ['ayt|Trigonometri|Trigonometrik Denklemler'],
+    'dn-c1': ['tyt|Problemler|Yaş Problemleri', 'tyt|Problemler|İşçi - Havuz Problemleri'],
+    'dn-c2': ['tyt|Problemler|İşçi - Havuz Problemleri', 'tyt|Sayma, Olasılık ve Veri|Olasılık'],
+  };
+  v.denemeler = v.denemeler.map((d) => (yanlislar[d.id] ? { ...d, yanlisKonular: yanlislar[d.id] } : d));
 
   const buHafta = haftaBasi(bugunT);
   v.hedefler = [

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, MessageCircle, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, FileText, MessageCircle, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react';
 import { Baslik } from '../components/Iskelet';
 import { CizgiGrafik } from '../components/Grafikler';
 import { KonuTakibi } from '../components/KonuTakibi';
@@ -8,7 +8,9 @@ import { Pencere } from '../components/Pencere';
 import { onayIste } from '../components/Onay';
 import { islemler, useDepo } from '../store/depo';
 import { ALAN_ADLARI, bolumOrtalamalari, haftaninHedefleri, netYazi, ogrenciDenemeleri, toplamNet, net } from '../domain/kocluk';
-import type { DenemeTuru, Gorusme, HaftalikHedef } from '../domain/types';
+import { tekrarEdenKonular } from '../domain/gelisim';
+import { konuAdi } from '../domain/konular';
+import type { Deneme, DenemeTuru, Gorusme, HaftalikHedef } from '../domain/types';
 import { bugun, gunEkle, haftaBasi, kisaTarih, AY_ADLARI } from '../lib/tarih';
 import { git } from '../lib/rota';
 import { whatsappLinki } from '../lib/telefon';
@@ -86,6 +88,9 @@ export function KoclukOgrenci({ id, bolum, tur }: { id: string; bolum?: string; 
             </button>
           )}
           {!kisi && <p className="ipucu">Veliye rapor gönderebilmek için öğrencinin bilgilerine veli telefonunu ekleyin.</p>}
+          <button type="button" className="dugme dugme--ikincil dugme--tam" onClick={() => git(`/ogrenci/${o.id}/gelisim`)}>
+            <FileText aria-hidden /> Aylık gelişim raporu
+          </button>
           <button type="button" className="dugme dugme--ikincil dugme--tam" onClick={() => git(`/ogrenci/${o.id}`)}>
             Öğrencinin ders ve ödeme sayfası
           </button>
@@ -150,7 +155,9 @@ function Denemeler({ ogrenciId, hedefTyt, hedefAyt, alanTyt, secilenTur }: { ogr
               </span>
             </div>
           )}
-          <ul className="liste" style={{ marginTop: '1rem' }}>
+          <YanlisKonular ogrenciId={ogrenciId} denemeler={liste} />
+          <h2 style={{ marginTop: '1.5rem' }}>Girilen denemeler</h2>
+          <ul className="liste" style={{ marginTop: '0.5rem' }}>
             {[...liste].reverse().map((d) => (
               <li key={d.id}>
                 <button type="button" className="satir-dugme" onClick={() => git(`/kocluk/${ogrenciId}/deneme/${d.id}`)}>
@@ -177,6 +184,44 @@ function Denemeler({ ogrenciId, hedefTyt, hedefAyt, alanTyt, secilenTur }: { ogr
         </>
       )}
     </section>
+  );
+}
+
+/** Son denemelerde en çok yanlış yapılan konular; tek dokunuşla bu haftanın görevi olur */
+function YanlisKonular({ ogrenciId, denemeler }: { ogrenciId: string; denemeler: Deneme[] }) {
+  const veri = useDepo((s) => s.veri);
+  const bugunT = bugun();
+  const konular = tekrarEdenKonular(denemeler).slice(0, 5);
+  if (!konular.length) {
+    return <p className="ipucu" style={{ marginTop: '1rem' }}>Deneme eklerken yanlış yapılan konuları da seçerseniz, en çok zorlandığı konular burada görünür.</p>;
+  }
+  const gorevler = haftaninHedefleri(veri, ogrenciId, bugunT);
+  return (
+    <>
+      <h2 style={{ marginTop: '1.5rem' }}>En çok yanlış yaptığı konular</h2>
+      <p className="ipucu">{denemeler.length > 1 ? `Son ${Math.min(5, denemeler.length)} denemeye göre` : 'Son denemeye göre'}</p>
+      <ul className="liste" style={{ marginTop: '0.5rem' }}>
+        {konular.map(({ anahtar, kez }) => (
+          <li key={anahtar} style={{ padding: '0.75rem 0.25rem' }}>
+            <span className="satir__ad" style={{ display: 'block' }}>{konuAdi(anahtar)}</span>
+            <span className="satir__alt" style={{ display: 'block' }}>{kez} denemede yanlış</span>
+            {gorevler.some((g) => g.konu === anahtar) ? (
+              <span className="rozet rozet--yesil" style={{ marginTop: '0.5rem' }}><Check aria-hidden /> Bu haftanın görevlerinde</span>
+            ) : (
+              <button
+                type="button"
+                className="dugme dugme--ikincil dugme--kucuk"
+                style={{ marginTop: '0.5rem' }}
+                aria-label={`${konuAdi(anahtar)}: Haftalık görevlere ekle`}
+                onClick={() => islemler.hedefEkle({ ogrenciId, hafta: haftaBasi(bugunT), metin: `${konuAdi(anahtar)}: konu tekrarı ve soru çözümü`, konu: anahtar, tamam: false })}
+              >
+                <Plus aria-hidden /> Haftalık görevlere ekle
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 

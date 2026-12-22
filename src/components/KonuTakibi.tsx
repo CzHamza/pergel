@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Check, Info, RotateCcw } from 'lucide-react';
 import { Pencere } from './Pencere';
 import { islemler, useDepo } from '../store/depo';
-import { konuAnahtari, KONU_DURUM_ADLARI, listeIlerlemesi, ogrenciListeleri, type KonuListesi } from '../domain/konular';
+import { konuAnahtari, KONU_DURUM_ADLARI, listeIlerlemesi, listeKisaAdi, ogrenciListeleri, type KonuListesi } from '../domain/konular';
 import type { KonuDurumu, Ogrenci } from '../domain/types';
 
 function DurumIsareti({ durum }: { durum?: KonuDurumu }) {
@@ -28,7 +28,7 @@ export function KonuTakibi({ ogrenci }: { ogrenci: Ogrenci }) {
         <div role="radiogroup" aria-label="Konu listesi" className={`secimler ${listeler.length === 3 ? 'secimler--uclu' : 'secimler--ikili'}`} style={{ marginTop: '1rem' }}>
           {listeler.map((l) => (
             <button key={l.anahtar} type="button" role="radio" aria-checked={l.anahtar === liste.anahtar} className="secim" onClick={() => setListeAnahtari(l.anahtar)}>
-              {l.anahtar.startsWith('sinif-') ? `${l.anahtar.slice(6)}. sınıf` : l.ad.replace(' Matematik', '')}
+              {listeKisaAdi(l)}
             </button>
           ))}
         </div>

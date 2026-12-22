@@ -29,6 +29,9 @@ export const TYT_BOLUMLERI: { ad: string; soru: number }[] = [
   { ad: 'Fen Bilimleri', soru: 20 },
 ];
 
+/** Yanlış konuların seçilebildiği test (konu listeleri yalnızca matematik için var) */
+export const matematikMi = (b: Pick<DenemeBolumu, 'ad'>) => b.ad.includes('Matematik');
+
 export const AYT_BOLUMLERI: Record<Exclude<SinavAlani, 'TYT'>, { ad: string; soru: number }[]> = {
   SAY: [
     { ad: 'Matematik', soru: 40 },

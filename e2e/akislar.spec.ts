@@ -75,7 +75,7 @@ test('var olan öğrenciye tek seferde iki gün eklenir, geri alınca ikisi de k
 
 test('telefonun geri tuşu açık pencereyi kapatır, sayfadan çıkmaz', async ({ page }) => {
   await ornekleriYukle(page);
-  await page.getByRole('button', { name: /ders yapılmadı/ }).first().click();
+  await page.getByRole('button', { name: /İptal \/ ertele/ }).first().click();
   await expect(page.locator('dialog[open]')).toBeVisible();
   await page.goBack();
   await expect(page.locator('dialog[open]')).toHaveCount(0);
@@ -107,7 +107,7 @@ test('ödeme alınca borç listesi güncellenir', async ({ page }) => {
 
 test('iptal edilen ders telafi listesine düşer', async ({ page }) => {
   await ornekleriYukle(page);
-  await page.getByRole('button', { name: /ders yapılmadı/ }).first().click();
+  await page.getByRole('button', { name: /İptal \/ ertele/ }).first().click();
   await page.getByRole('button', { name: 'Öğrenci gelemedi / iptal etti' }).click();
   // İkinci adım: yalnızca o sebeple ilgili soru gelir
   await expect(page.getByText('Telafi dersi yapacak mısınız?')).toBeVisible();
@@ -119,6 +119,56 @@ test('iptal edilen ders telafi listesine düşer', async ({ page }) => {
 });
 
 const git = (page: Page, yol: string) => page.evaluate((y) => void (location.hash = `#${y}`), yol);
+
+test('programdan yalnızca o günün dersi iptal edilir, sonra geri getirilir', async ({ page }) => {
+  await ornekleriYukle(page);
+  await git(page, '/hafta');
+  // Gelecek haftaya bakılır ki testin çalıştığı gün sonucu etkilemesin
+  await page.getByRole('button', { name: 'Sonraki hafta' }).click();
+  await expect(page.getByText(/Gelecek hafta:/)).toBeVisible();
+  const persembe = page.getByRole('region', { name: 'Perşembe' });
+  const mehmet = persembe.getByRole('button', { name: /Mehmet Demir/ });
+  await mehmet.click();
+  const pencere = page.locator('dialog[open]');
+  await expect(pencere.getByRole('button', { name: 'Ders yapıldı' })).toHaveCount(0);
+  await pencere.getByRole('button', { name: 'Dersi iptal et / ertele' }).click();
+  await pencere.getByRole('button', { name: 'Ben iptal ettim' }).click();
+  await pencere.getByRole('button', { name: 'Hayır, telafi yok' }).click();
+  await expect(pencere.getByRole('heading', { name: 'Ders iptal edildi' })).toBeVisible();
+  await expect(pencere.getByRole('button', { name: 'Veliye iptali haber ver' })).toBeVisible();
+  await pencere.getByRole('button', { name: 'Tamam' }).click();
+  await expect(mehmet).toContainText('İptal ettim');
+  await expect(persembe.getByRole('button', { name: /Ece Koç/ })).not.toContainText('İptal');
+
+  // Sonraki hafta etkilenmez
+  await page.getByRole('button', { name: 'Sonraki hafta' }).click();
+  await expect(page.getByText(/Gelecek hafta:/)).toHaveCount(0);
+  await expect(mehmet).not.toContainText('İptal');
+  await page.getByRole('button', { name: 'Önceki hafta' }).click();
+  await mehmet.click();
+  await pencere.getByRole('button', { name: 'İptali kaldır, ders yapılacak' }).click();
+  await expect(pencere.getByRole('button', { name: 'Dersi iptal et / ertele' })).toBeVisible();
+});
+
+test('öğrenciyle çalışma bitince dersleri programdan kalkar, kaydı ayrılanlarda durur', async ({ page }) => {
+  await ornekleriYukle(page);
+  await git(page, '/ogrenci/ornek-burak');
+  await page.getByRole('button', { name: 'Bu öğrenciyle çalışmayı bitir' }).click();
+  await page.getByRole('button', { name: 'Evet, bitir' }).click();
+  // Pazartesi çalıştırılırsa o günkü ders de sorulur
+  const bugunku = page.getByRole('button', { name: 'Hayır, bugünkü ders de iptal' });
+  const ayrildi = page.getByText(/tarihinde ayrıldı/);
+  await expect(bugunku.or(ayrildi)).toBeVisible();
+  if (await bugunku.isVisible()) await bugunku.click();
+  await expect(ayrildi).toBeVisible();
+  await git(page, '/hafta');
+  await page.getByRole('button', { name: 'Sonraki hafta' }).click();
+  await expect(page.getByRole('button', { name: /Zeynep Arslan/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Burak Şahin/ })).toHaveCount(0);
+  await git(page, '/ogrenciler');
+  await page.getByRole('button', { name: 'Ayrılan öğrenciler (1)' }).click();
+  await expect(page.getByRole('button', { name: /Burak Şahin/ })).toBeVisible();
+});
 
 test('yeni öğrenci eklerken geri tuşu yazılanları silmez', async ({ page }) => {
   await ornekleriYukle(page);

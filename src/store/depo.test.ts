@@ -58,9 +58,39 @@ describe('dersler ve ödemeler', () => {
     const olay = () => gununDersleri(simdi().veri, '2026-12-08', '2026-12-12')[0];
     islemler.dersErtele(olay(), '2026-12-10', '18:00');
     expect(simdi().veri.dersler).toHaveLength(2);
-    islemler.dersiYapildiyaCevir(olay(), 'Ders yapıldı');
+    islemler.iptaliKaldir(olay(), 'yapildi', 'Ders yapıldı');
     expect(simdi().veri.dersler).toHaveLength(1);
     expect(ogrenciHesabi(simdi().veri, 'a', '2026-12-12').toplamTahakkuk).toBe(1000);
+  });
+
+  // 2026-12-08 ve 2026-12-15 Salı
+  const salilari = { id: 's1', ogrenciId: 'a', gun: 2 as const, saat: '17:00', sureDk: 60, tur: 'ders' as const, baslangic: '2026-12-08' };
+  const gun = (tarih: string, bugunT: string) => gununDersleri(simdi().veri, tarih, bugunT);
+
+  it('yalnızca o günün dersi iptal olur; iptal kalkınca ders yeniden planlı olur', () => {
+    kur({ ogrenciler: [ogrenci()], program: [salilari] });
+    islemler.dersKaydet(gun('2026-12-08', '2026-12-08')[0], { durum: 'ogretmen_iptal', telafi: 'gerekli' }, 'İptal');
+    expect(gun('2026-12-15', '2026-12-08')[0].durum).toBe('planli');
+    expect(ogrenciHesabi(simdi().veri, 'a', '2026-12-09').toplamTahakkuk).toBe(0);
+    islemler.iptaliKaldir(gun('2026-12-08', '2026-12-08')[0], 'planli', 'Geri geldi');
+    expect(gun('2026-12-08', '2026-12-08')[0].durum).toBe('planli');
+    expect(ogrenciHesabi(simdi().veri, 'a', '2026-12-08').toplamTahakkuk).toBe(0);
+    expect(ogrenciHesabi(simdi().veri, 'a', '2026-12-09').toplamTahakkuk).toBe(1000);
+  });
+
+  it('çalışma ders günü bitince o günkü ders ancak yapılacaksa ücretlenir', () => {
+    kur({ ogrenciler: [ogrenci()], program: [salilari] });
+    islemler.ogrenciAyrildi('a', '2026-12-08');
+    expect(gun('2026-12-15', '2026-12-08')).toEqual([]);
+    expect(ogrenciHesabi(simdi().veri, 'a', '2026-12-20').toplamTahakkuk).toBe(1000);
+    simdi().geriAl();
+    islemler.ogrenciAyrildi('a', '2026-12-08', gun('2026-12-08', '2026-12-08'));
+    expect(gun('2026-12-08', '2026-12-08')[0].durum).toBe('ogretmen_iptal');
+    expect(ogrenciHesabi(simdi().veri, 'a', '2026-12-20').toplamTahakkuk).toBe(0);
+    // Tek "Geri al" hem ayrılmayı hem iptali geri alır
+    simdi().geriAl();
+    expect(simdi().veri.ogrenciler[0].ayrilisTarihi).toBeUndefined();
+    expect(gun('2026-12-08', '2026-12-08')[0].durum).toBe('planli');
   });
 
   it('kayıtlı ödeme düzeltilir ve silinir', () => {

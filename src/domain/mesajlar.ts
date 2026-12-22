@@ -153,6 +153,16 @@ export function haftalikKoclukRaporu(p: {
   return satirlar.join('\n') + imza(p.ogretmen);
 }
 
+/** Aylık gelişim raporu (PDF) paylaşılırken yanında giden kısa yazı */
+export function gelisimRaporuMesaji(p: { ogrenci: Ogrenci; ogretmen: string; ayAdi: string }): string {
+  return (
+    [
+      selam(p.ogrenci),
+      `${ogrenciyeMi(p.ogrenci) ? '' : `${adinin(ilkAd(p.ogrenci.ad))} `}${p.ayAdi} ayı gelişim raporunu gönderiyorum. Sorularınız olursa yazabilirsiniz.`,
+    ].join('\n') + imza(p.ogretmen)
+  );
+}
+
 export function bosSaatlerMesaji(p: {
   ogretmen: string;
   gunler: { tarih: ISODate; araliklar: CalismaAraligi[] }[];
