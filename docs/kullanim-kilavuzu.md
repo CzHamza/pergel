@@ -47,7 +47,7 @@ Bilmediğiniz bir şey varsa boş bırakıp **İleri**'ye basabilirsiniz; sonra 
 
 > Önce denemek isterseniz karşılama ekranında **Önce örneklerle denemek istiyorum**'a dokunun. Uydurma 8 öğrenci yüklenir. Hazır olunca **Ayarlar**'dan **Örnekleri sil** deyip kendi öğrencilerinizi ekleyin.
 
-<img src="ekran/07-ogrenci-ekle.png" alt="Yeni öğrenci ekleme" width="280">
+<img src="ekran/07-ogrenci-ekle.png" alt="Yeni öğrenci ekleme" width="280"> <img src="ekran/21-ders-gunleri.png" alt="Ders günlerini seçme" width="280">
 
 ---
 
