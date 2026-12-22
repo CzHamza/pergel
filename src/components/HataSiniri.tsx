@@ -2,6 +2,7 @@ import { Component, type ReactNode } from 'react';
 import { Download, RotateCcw } from 'lucide-react';
 import { DEPO_ANAHTARI } from '../store/depo';
 import { dosyaIndir } from '../lib/paylas';
+import { ANDROID } from '../lib/yerel';
 import { bugun } from '../lib/tarih';
 import { YEDEK_DOSYA_ONEKI } from '../lib/uygulama';
 
@@ -37,7 +38,7 @@ export class HataSiniri extends Component<{ children: ReactNode }, { hata: boole
           </button>
           {veri && (
             <button type="button" className="dugme dugme--ikincil dugme--tam" onClick={() => dosyaIndir(`${YEDEK_DOSYA_ONEKI}-${bugun()}.txt`, veri, 'text/plain')}>
-              <Download aria-hidden /> Yedeğimi indir
+              <Download aria-hidden /> {ANDROID ? 'Yedeğimi gönder' : 'Yedeğimi indir'}
             </button>
           )}
         </div>

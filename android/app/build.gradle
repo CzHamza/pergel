@@ -1,0 +1,60 @@
+apply plugin: 'com.android.application'
+
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+
+// Play Store imzası: android/keystore.properties (depoya girmez, docs/play-store.md anlatıyor).
+// Dosya yoksa release derlemesi imzasız çıkar, deneme sürümü etkilenmez.
+def imza = new Properties()
+def imzaDosyasi = rootProject.file('keystore.properties')
+if (imzaDosyasi.exists()) imzaDosyasi.withReader('UTF-8') { imza.load(it) }
+
+android {
+    namespace = "io.github.czhamza.pergel"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "io.github.czhamza.pergel"
+        minSdkVersion rootProject.ext.minSdkVersion
+        versionCode 1
+        versionName "1.0"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        if (imzaDosyasi.exists()) {
+            release {
+                storeFile file(imza['dosya'])
+                storePassword imza['sifre']
+                keyAlias imza['ad']
+                keyPassword imza['sifre']
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            // Deneme sürümü ayrı bir uygulama sayılır: ileride Play Store sürümüyle yan yana kurulabilir,
+            // yedek alınmadan silinmesi gerekmez
+            applicationIdSuffix ".deneme"
+            versionNameSuffix "-deneme"
+        }
+        release {
+            if (imzaDosyasi.exists()) signingConfig signingConfigs.release
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+}
+
+apply from: 'capacitor.build.gradle'

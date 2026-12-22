@@ -1,17 +1,20 @@
-import { useRef, useState } from 'react';
-import { CalendarDays, Check, RotateCcw, Share2, Trash2, TriangleAlert, Undo2, Upload } from 'lucide-react';
+import { useState } from 'react';
+import { CalendarDays, Check, RotateCcw, Share2, Trash2, TriangleAlert, Undo2 } from 'lucide-react';
 import { Baslik } from '../components/Iskelet';
 import { MetinAlani, Secimler, TarihAlani } from '../components/Alanlar';
 import { onayIste, secimIste } from '../components/Onay';
 import { useYardim } from '../components/Yardim';
 import { AnaEkranaEkle } from '../components/AnaEkranaEkle';
+import { HatirlatmaAyarlari } from '../components/Hatirlatmalar';
+import { YedektenYukle } from '../components/YedektenYukle';
 import { bosVeri, islemler, ornekMi, islemOncesiYedek, otomatikYedekler, otomatikYedekOku, useDepo } from '../store/depo';
-import { veriDogrula, goc } from '../store/goc';
 import { ornekVeri } from '../store/ornekVeri';
-import type { Veri, YaziBoyutu } from '../domain/types';
+import type { YaziBoyutu } from '../domain/types';
 import { bugun, isoTarih, kisaTarih } from '../lib/tarih';
-import { dosyaOku, dosyaPaylas } from '../lib/paylas';
+import { dosyaPaylas } from '../lib/paylas';
 import { git } from '../lib/rota';
+import { veriOzeti } from '../lib/yedek';
+import { ANDROID } from '../lib/yerel';
 import { UYGULAMA_ADI, YEDEK_DOSYA_ONEKI } from '../lib/uygulama';
 
 /** Yedek dosyasını paylaşır ya da indirir. Kullanıcı vazgeçtiyse false döner. */
@@ -30,40 +33,13 @@ async function yedekAl(): Promise<boolean> {
   return true;
 }
 
-function ozet(v: Veri): string {
-  return `${v.ogrenciler.length} öğrenci, ${v.odemeler.length} ödeme, ${v.denemeler.length} deneme`;
-}
-
 export function Ayarlar() {
   const veri = useDepo((s) => s.veri);
   const gecmis = useDepo((s) => s.gecmis);
   const geriAl = useDepo((s) => s.geriAl);
   const yardim = useYardim('ayarlar');
   const [ad, setAd] = useState(veri.ayarlar.ogretmenAdi);
-  const dosyaRef = useRef<HTMLInputElement>(null);
-  const [geriYuklemeHatasi, setGeriYuklemeHatasi] = useState<string | null>(null);
   const [yedeklerAcik, setYedeklerAcik] = useState(false);
-
-  const geriYukle = async (dosya: File) => {
-    setGeriYuklemeHatasi(null);
-    try {
-      const ham = JSON.parse(await dosyaOku(dosya));
-      const hata = veriDogrula(ham);
-      if (hata) return setGeriYuklemeHatasi(hata);
-      const yeni = goc(ham);
-      const evet = await onayIste({
-        baslik: 'Yedek geri yüklensin mi?',
-        metin: `Yedekte ${ozet(yeni)} var. Şu anki bilgilerin (${ozet(veri)}) yerine bunlar gelecek. Şu anki bilgilerin bir kopyası telefonda saklanacak.`,
-        evet: 'Evet, geri yükle',
-      });
-      if (!evet) return;
-      islemOncesiYedek(veri, '(geri yüklemeden önce)');
-      islemler.tumVeriyiDegistir(yeni, 'Yedek geri yüklendi');
-      git('/bugun', { degistir: true });
-    } catch {
-      setGeriYuklemeHatasi(`Dosya okunamadı. Lütfen "${YEDEK_DOSYA_ONEKI}" ile başlayan dosyayı seçin.`);
-    }
-  };
 
   const yedekler = yedeklerAcik ? otomatikYedekler() : [];
   const kendiOgrencileri = veri.ogrenciler.filter((o) => !ornekMi(o.id)).length;
@@ -105,6 +81,8 @@ export function Ayarlar() {
           </div>
         </section>
 
+        <HatirlatmaAyarlari />
+
         <section className="bolum" id="yedek">
           <h2 style={{ marginBottom: '0.5rem' }}>Yedekleme</h2>
           <p>Bilgileriniz yalnızca bu telefonda saklanır. Telefon bozulur ya da değişirse kaybolmasın diye ara sıra yedek alıp kendinize WhatsApp ya da e-posta ile gönderin.</p>
@@ -126,23 +104,7 @@ export function Ayarlar() {
             <button type="button" className="dugme dugme--ana dugme--tam" onClick={() => void yedekAl()}>
               <Share2 aria-hidden /> Yedek al ve gönder
             </button>
-            <button type="button" className="dugme dugme--ikincil dugme--tam" onClick={() => dosyaRef.current?.click()}>
-              <Upload aria-hidden /> Yedekten geri yükle
-            </button>
-            <input
-              ref={dosyaRef}
-              type="file"
-              accept=".txt,.json,text/plain,application/json"
-              className="gizli"
-              tabIndex={-1}
-              aria-hidden
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) geriYukle(f);
-                e.target.value = '';
-              }}
-            />
-            {geriYuklemeHatasi && <p className="alan__hata" role="alert">{geriYuklemeHatasi}</p>}
+            <YedektenYukle />
             <button type="button" className="dugme dugme--sade dugme--tam" aria-expanded={yedeklerAcik} onClick={() => setYedeklerAcik(!yedeklerAcik)}>
               <RotateCcw aria-hidden /> {yedeklerAcik ? 'Otomatik yedekleri gizle' : 'Telefondaki otomatik yedekler'}
             </button>
@@ -166,7 +128,7 @@ export function Ayarlar() {
                         onClick={async () => {
                           const v = otomatikYedekOku(y.tarih);
                           if (!v) return useDepo.getState().bildir('Bu yedek okunamadı. Başka bir gün deneyin.', 'hata');
-                          if (await onayIste({ baslik: `${kisaTarih(y.tarih.slice(0, 10))} tarihine dönülsün mü?`, metin: `O günkü bilgiler (${ozet(v)}) geri gelecek. Sonradan yaptığınız değişiklikler kaybolur.`, evet: 'Evet, o güne dön' })) {
+                          if (await onayIste({ baslik: `${kisaTarih(y.tarih.slice(0, 10))} tarihine dönülsün mü?`, metin: `O günkü bilgiler (${veriOzeti(v)}) geri gelecek. Sonradan yaptığınız değişiklikler kaybolur.`, evet: 'Evet, o güne dön' })) {
                             islemOncesiYedek(veri, '(eski güne dönmeden önce)');
                             islemler.tumVeriyiDegistir(v, 'Eski yedeğe dönüldü');
                           }
@@ -183,12 +145,12 @@ export function Ayarlar() {
         </section>
 
         <section className="bolum">
-          <h2 style={{ marginBottom: '0.75rem' }}>Telefon takvimi ve ana ekran</h2>
+          <h2 style={{ marginBottom: '0.75rem' }}>{ANDROID ? 'Telefon takvimi' : 'Telefon takvimi ve ana ekran'}</h2>
           <div className="dugme-yigini">
             <button type="button" className="dugme dugme--ikincil dugme--tam" onClick={() => git('/ayarlar/takvim')}>
               <CalendarDays aria-hidden /> Derslerimi telefon takvimine ekle
             </button>
-            <AnaEkranaEkle />
+            {!ANDROID && <AnaEkranaEkle />}
           </div>
         </section>
 

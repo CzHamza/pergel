@@ -225,6 +225,8 @@ export interface Ayarlar {
   ornekVeri?: boolean;
   /** Boş saatleri hesaplamak için çalışma saatleri */
   calisma?: { haftaIci: { bas: HHMM; bit: HHMM }; haftaSonu: { bas: HHMM; bit: HHMM } | null };
+  /** Ders hatırlatmaları (yalnızca Android uygulaması); yazılmamışsa domain/hatirlatma.ts içindeki varsayılan */
+  hatirlatma?: { acik: boolean; dakika: number; dersSonu: boolean };
   /** YKS (TYT) tarihi: koçluk sayfasındaki geri sayım için */
   sinavTarihi?: ISODate;
 }

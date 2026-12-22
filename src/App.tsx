@@ -3,9 +3,11 @@ import { RefreshCw } from 'lucide-react';
 import { Sekmeler } from './components/Iskelet';
 import { Bildirim } from './components/Bildirim';
 import { OnayPenceresi } from './components/Onay';
+import { BildirimdenDers } from './components/Hatirlatmalar';
 import { useDepo, gunlukOtomatikYedek, kayitHatasiDinle } from './store/depo';
 import { git, useYol } from './lib/rota';
 import { kaliciDepolamaIste } from './lib/paylas';
+import { ANDROID } from './lib/yerel';
 import { Bugun } from './screens/Bugun';
 import { Hafta } from './screens/Hafta';
 import { Ogrenciler } from './screens/Ogrenciler';
@@ -93,7 +95,7 @@ function eslestir(yol: string): Eslesme | null {
 function useGuncelleme() {
   const [guncelle, setGuncelle] = useState<null | (() => void)>(null);
   useEffect(() => {
-    if (import.meta.env.DEV || !('serviceWorker' in navigator)) return;
+    if (ANDROID || import.meta.env.DEV || !('serviceWorker' in navigator)) return;
     let iptal = false;
     let kayit: ServiceWorkerRegistration | undefined;
     // Telefonda uygulama günlerce arka planda açık kalabilir: her dönüşte yeni sürüm var mı bakılır
@@ -175,6 +177,7 @@ export function App() {
       {karsilamaGoster ? <Karsilama /> : eslesme?.ekran}
       {sekme && <Sekmeler aktif={sekme} />}
       <Bildirim sekmesiz={!sekme} />
+      {ANDROID && <BildirimdenDers />}
       <OnayPenceresi />
     </div>
   );

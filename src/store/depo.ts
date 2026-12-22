@@ -17,6 +17,7 @@ import { yeniId } from '../lib/id';
 import { bugun } from '../lib/tarih';
 import { olayAnahtari, type DersOlayi } from '../domain/program';
 import { ogrenciyiDuzenle, ogrenciyiGeriDondur, programSatiriniDegistir, programSatiriniKaldir } from '../domain/donemler';
+import { ornekMi } from '../domain/ogrenci';
 import { dersNotunuYaz, ODEV_DURUM_ADLARI, type DersNotu } from '../domain/dersNotu';
 import { goc, GUNCEL_SURUM, VARSAYILAN_SINAV_TARIHI, veriDogrula } from './goc';
 
@@ -282,7 +283,7 @@ function ogrencileriCikar(v: Veri, cikar: (id: string) => boolean): Veri {
   };
 }
 
-export const ornekMi = (ogrenciId: string) => ogrenciId.startsWith('ornek-');
+export { ornekMi };
 
 export const islemler = {
   ayarlariGuncelle(p: Partial<Ayarlar>, aciklama = 'Ayarlar kaydedildi') {

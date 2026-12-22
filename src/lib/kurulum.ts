@@ -1,4 +1,5 @@
 /** Ana ekrana ekleme (PWA kurulumu) yardımcıları */
+import { ANDROID } from './yerel';
 
 interface KurulumIstegi extends Event {
   prompt: () => Promise<void>;
@@ -38,6 +39,7 @@ export async function kur(): Promise<boolean> {
 
 /** Uygulama ana ekrandan (kurulu olarak) mı açıldı? */
 export function kuruluMu(): boolean {
+  if (ANDROID) return true;
   if (typeof window === 'undefined') return false;
   return window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 }

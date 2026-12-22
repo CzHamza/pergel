@@ -1,0 +1,16 @@
+{
+  "appId": "io.github.czhamza.pergel",
+  "appName": "Pergel",
+  "webDir": "dist-android",
+  "backgroundColor": "#FBFCFE",
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_bildirim",
+      "iconColor": "#2446A6"
+    },
+    "SystemBars": {
+      "style": "LIGHT",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}
