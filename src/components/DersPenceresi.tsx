@@ -5,12 +5,13 @@ import { MetinAlani, SaatSecici, TarihAlani } from './Alanlar';
 import { onayIste } from './Onay';
 import { islemler, useDepo } from '../store/depo';
 import type { DersOlayi } from '../domain/program';
-import { gunCakismasi, iptalMi } from '../domain/program';
-import type { DersDurumu, Ogrenci } from '../domain/types';
+import { gunCakismasi, gununDersleri, iptalMi } from '../domain/program';
+import type { Ogrenci } from '../domain/types';
+import { iletisim } from '../domain/ogrenci';
 import { bitisSaati, bugun, gunEkle, sureYazi, uzunTarih } from '../lib/tarih';
 import { whatsappLinki } from '../lib/telefon';
 import { whatsappAc } from '../lib/paylas';
-import { dersDegisikligiMesaji, dersIptalMesaji, dersSonrasiMesaji } from '../domain/mesajlar';
+import { dersDegisikligiMesaji, dersHatirlatmaMesaji, dersIptalMesaji, dersSonrasiMesaji } from '../domain/mesajlar';
 import { DurumRozeti } from './DurumRozeti';
 import { dersUcreti } from '../domain/hesap';
 import { tl } from '../lib/para';
@@ -29,15 +30,8 @@ export function DersPenceresi({ olay, onKapat, baslangicAdimi = 'ana' }: { olay:
   }, [olay?.anahtar, baslangicAdimi]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ogrenci = olay ? veri.ogrenciler.find((o) => o.id === olay.ogrenciId) : undefined;
-  // Pencere açıkken değişiklikleri görebilmek için olayı güncel veriden tazele
-  const kayit = olay ? veri.dersler.find((d) => d.id === (olay.kayit?.id ?? olay.anahtar)) : undefined;
-  const guncel: DersOlayi | null = olay
-    ? {
-        ...olay,
-        kayit: kayit ?? olay.kayit,
-        durum: kayit && kayit.durum !== 'planli' ? kayit.durum : olay.otomatik || olay.durum === 'planli' ? olay.durum : olay.durum,
-      }
-    : null;
+  // Pencere açıkken yapılan değişiklikler (not, durum, geri alma) görünsün diye olay güncel veriden tazelenir
+  const guncel = olay ? (gununDersleri(veri, olay.tarih, bugun()).find((d) => d.anahtar === olay.anahtar) ?? olay) : null;
 
   if (!olay || !ogrenci || !guncel) return <Pencere acik={false} onKapat={onKapat} baslik="">{null}</Pencere>;
 
@@ -59,12 +53,13 @@ export function DersPenceresi({ olay, onKapat, baslangicAdimi = 'ana' }: { olay:
 function AnaAdim({ olay, ogrenci, setAdim, onKapat }: { olay: DersOlayi; ogrenci: Ogrenci; setAdim: (a: Adim) => void; onKapat: () => void }) {
   const ogretmen = useDepo((s) => s.veri.ayarlar.ogretmenAdi);
   const iptal = iptalMi(olay);
-  const telefon = ogrenci.veliTelefon || ogrenci.telefon;
-  const ucret = olay.tur === 'ders' ? dersUcreti(ogrenci, olay.sureDk, olay.tarih) : 0;
-
-  const durumYap = (durum: DersDurumu, aciklama: string) => {
-    islemler.dersKaydet(olay, { durum, ucretli: undefined, telafi: undefined }, aciklama);
+  const kisi = iletisim(ogrenci);
+  const gonder = (mesaj: string) => {
+    const link = kisi && whatsappLinki(kisi.telefon, mesaj);
+    if (link) whatsappAc(link);
   };
+  const telafiDersi = useDepo((s) => s.veri.dersler.find((d) => d.id === olay.kayit?.telafiDersId));
+  const ucret = olay.tur === 'ders' ? dersUcreti(ogrenci, olay.sureDk, olay.tarih) : 0;
 
   return (
     <div className="dugme-yigini">
@@ -86,7 +81,7 @@ function AnaAdim({ olay, ogrenci, setAdim, onKapat }: { olay: DersOlayi; ogrenci
 
       {olay.durum === 'planli' && (
         <>
-          <button type="button" className="dugme dugme--basari dugme--tam" onClick={() => { durumYap('yapildi', `${ogrenci.ad}: ders yapıldı`); onKapat(); }}>
+          <button type="button" className="dugme dugme--basari dugme--tam" onClick={() => { islemler.dersKaydet(olay, { durum: 'yapildi' }, `${ogrenci.ad}: ders yapıldı`); onKapat(); }}>
             <Check aria-hidden /> Ders yapıldı
           </button>
           <button type="button" className="dugme dugme--tehlike-cizgi dugme--tam" onClick={() => setAdim('yapilmadi')}>
@@ -106,24 +101,35 @@ function AnaAdim({ olay, ogrenci, setAdim, onKapat }: { olay: DersOlayi; ogrenci
           type="button"
           className="dugme dugme--ikincil dugme--tam"
           onClick={async () => {
-            if (olay.durum === 'ertelendi' && olay.kayit?.telafiDersId) {
+            if (telafiDersi) {
               const evet = await onayIste({
                 baslik: 'Ders eski haline dönsün mü?',
-                metin: 'Bu ders için eklenen yeni tarihli ders silinecek ve bu ders yapıldı sayılacak.',
+                metin: `Bu dersin yerine ${uzunTarih(telafiDersi.tarih)} saat ${telafiDersi.saat} için eklenen ders takvimden silinecek ve bu ders yapıldı sayılacak.`,
                 evet: 'Evet, yapıldı say',
               });
               if (!evet) return;
-              islemler.ekDersSil(olay.kayit.telafiDersId);
             }
-            durumYap('yapildi', `${ogrenci.ad}: ders yapıldı olarak düzeltildi`);
+            islemler.dersiYapildiyaCevir(olay, `${ogrenci.ad}: ders yapıldı olarak düzeltildi`);
           }}
         >
           <RotateCcw aria-hidden /> Yapıldı olarak düzelt
         </button>
       )}
 
+      {iptal && !telafiDersi && (
+        <button type="button" className="dugme dugme--ikincil dugme--tam" onClick={() => setAdim('yapilmadi')}>
+          <CalendarClock aria-hidden /> {olay.durum === 'tatil' ? 'Başka güne al ya da iptal et' : 'Nedenini ya da telafiyi değiştir'}
+        </button>
+      )}
+
+      {telafiDersi && (
+        <p className="ipucu">
+          Yerine: {uzunTarih(telafiDersi.tarih)} saat {telafiDersi.saat}
+        </p>
+      )}
+
       <button type="button" className="dugme dugme--sade dugme--tam" onClick={() => setAdim('not')}>
-        {olay.kayit?.konu || olay.kayit?.odev ? 'Konu ve ödevi düzenle' : 'Konu ve ödev yaz'}
+        {olay.kayit?.konu || olay.kayit?.odev || olay.kayit?.not ? 'Konu ve ödevi düzenle' : 'Konu ve ödev yaz'}
       </button>
 
       {(olay.kayit?.konu || olay.kayit?.odev || olay.kayit?.not) && (
@@ -134,30 +140,33 @@ function AnaAdim({ olay, ogrenci, setAdim, onKapat }: { olay: DersOlayi; ogrenci
         </div>
       )}
 
-      {telefon && olay.durum === 'yapildi' && (
+      {kisi && olay.durum === 'yapildi' && (
         <button
           type="button"
           className="dugme dugme--whatsapp dugme--tam"
-          onClick={() => {
-            const link = whatsappLinki(telefon, dersSonrasiMesaji({ ogrenci, ogretmen, konu: olay.kayit?.konu, odev: olay.kayit?.odev }));
-            if (link) whatsappAc(link);
-          }}
+          onClick={() => gonder(dersSonrasiMesaji({ ogrenci, ogretmen, tarih: olay.tarih, tur: olay.tur, konu: olay.kayit?.konu, odev: olay.kayit?.odev }))}
         >
-          <MessageCircle aria-hidden /> Veliye ders bilgisini gönder
+          <MessageCircle aria-hidden /> {kisi.kimeYazi} ders bilgisini gönder
         </button>
       )}
 
-      {telefon && olay.durum === 'planli' && (
-        <button
-          type="button"
-          className="dugme dugme--whatsapp dugme--tam"
-          onClick={() => {
-            const link = whatsappLinki(telefon, dersIptalMesaji({ ogrenci, ogretmen, tarih: olay.tarih, saat: olay.saat, telafiVar: true }));
-            if (link) whatsappAc(link);
-          }}
-        >
-          <MessageCircle aria-hidden /> "Dersi yapamayacağız" mesajı yaz
-        </button>
+      {kisi && olay.durum === 'planli' && olay.tarih >= bugun() && (
+        <>
+          <button
+            type="button"
+            className="dugme dugme--whatsapp dugme--tam"
+            onClick={() => gonder(dersHatirlatmaMesaji({ ogrenci, ogretmen, tarih: olay.tarih, saat: olay.saat }))}
+          >
+            <MessageCircle aria-hidden /> {kisi.kimeYazi} dersi hatırlat
+          </button>
+          <button
+            type="button"
+            className="dugme dugme--whatsapp dugme--tam"
+            onClick={() => gonder(dersIptalMesaji({ ogrenci, ogretmen, tarih: olay.tarih, saat: olay.saat, telafiVar: true }))}
+          >
+            <MessageCircle aria-hidden /> "Dersi yapamayacağız" mesajı yaz
+          </button>
+        </>
       )}
 
       {olay.kayit?.ekDers && (
@@ -252,7 +261,7 @@ function ErteleAdimi({ olay, ogrenci, onKapat, geri }: { olay: DersOlayi; ogrenc
   const [saat, setSaat] = useState(olay.saat);
   const [kaydedildi, setKaydedildi] = useState(false);
   const cakisma = gunCakismasi(veri, tarih, saat, olay.sureDk, bugun(), olay.anahtar);
-  const telefon = ogrenci.veliTelefon || ogrenci.telefon;
+  const kisi = iletisim(ogrenci);
 
   if (kaydedildi) {
     return (
@@ -264,19 +273,19 @@ function ErteleAdimi({ olay, ogrenci, onKapat, geri }: { olay: DersOlayi; ogrenc
             Eski tarihteki ders "ertelendi" olarak işaretlendi.
           </span>
         </div>
-        {telefon && (
+        {kisi && (
           <button
             type="button"
             className="dugme dugme--whatsapp dugme--tam"
             onClick={() => {
               const link = whatsappLinki(
-                telefon,
+                kisi.telefon,
                 dersDegisikligiMesaji({ ogrenci, ogretmen, eskiTarih: olay.tarih, eskiSaat: olay.saat, yeniTarih: tarih, yeniSaat: saat }),
               );
               if (link) whatsappAc(link);
             }}
           >
-            <MessageCircle aria-hidden /> Veliye yeni saati bildir
+            <MessageCircle aria-hidden /> {kisi.kimeYazi} yeni saati bildir
           </button>
         )}
         <button type="button" className="dugme dugme--ana dugme--tam" onClick={onKapat}>

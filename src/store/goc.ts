@@ -20,6 +20,10 @@ export function veriDogrula(v: unknown): string | null {
   return null;
 }
 
+const nesneMi = (x: unknown) => !!x && typeof x === 'object' && !Array.isArray(x);
+/** Bozuk ya da eksik bir liste uygulamayı açılmaz hâle getirmesin */
+const dizi = <T,>(x: T[] | undefined): T[] => (Array.isArray(x) ? x.filter(nesneMi) : []);
+
 /** Eksik alanları tamamlar ve eski sürümleri günceller. */
 export function goc(ham: unknown): Veri {
   const x = (ham ?? {}) as Partial<Veri>;
@@ -31,16 +35,16 @@ export function goc(ham: unknown): Veri {
       otomatikYapildi: true,
       ilkKurulumTamam: false,
       sinavTarihi: VARSAYILAN_SINAV_TARIHI,
-      ...(x.ayarlar ?? {}),
+      ...(nesneMi(x.ayarlar) ? x.ayarlar : {}),
     },
-    ogrenciler: x.ogrenciler ?? [],
-    program: x.program ?? [],
-    dersler: x.dersler ?? [],
-    odemeler: x.odemeler ?? [],
-    denemeler: x.denemeler ?? [],
-    gorusmeler: x.gorusmeler ?? [],
-    hedefler: x.hedefler ?? [],
-    tatiller: x.tatiller ?? [],
-    konuDurumlari: x.konuDurumlari ?? {},
+    ogrenciler: dizi(x.ogrenciler),
+    program: dizi(x.program),
+    dersler: dizi(x.dersler),
+    odemeler: dizi(x.odemeler),
+    denemeler: dizi(x.denemeler),
+    gorusmeler: dizi(x.gorusmeler),
+    hedefler: dizi(x.hedefler),
+    tatiller: dizi(x.tatiller),
+    konuDurumlari: nesneMi(x.konuDurumlari) ? x.konuDurumlari! : {},
   };
 }

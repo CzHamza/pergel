@@ -32,12 +32,14 @@ Bundan sonra uygulamayı her zaman ana ekrandaki **Pergel** simgesinden açın.
 
 1. Öğrencinin adı ve sınıfı
 2. Velinin adı ve telefonu (WhatsApp mesajları için)
-3. Hangi gün, saat kaçta, ne kadar süre ders yapıyorsunuz
-4. Ücreti nasıl alıyorsunuz: saatlik, ders başı, aylık ya da paket
-5. Koçluk yapıyor musunuz
+3. Koçluk yapıyor musunuz
+4. Hangi gün, saat kaçta, ne kadar süre ders yapıyorsunuz
+5. Ücreti nasıl alıyorsunuz: saatlik, ders başı, aylık ya da paket
 6. Kontrol: hepsi doğruysa **Öğrenciyi kaydet**
 
 Ders saatini **bir kere** girmeniz yeterli. Her hafta kendiliğinden tekrar eder.
+
+Telefonun geri tuşu yazdıklarınızı silmez, bir önceki soruya döner.
 
 Bilmediğiniz bir şey varsa boş bırakıp **İleri**'ye basabilirsiniz; sonra öğrencinin sayfasından **Bilgileri düzenle** ile eklersiniz.
 
@@ -84,6 +86,8 @@ Sonra tek bir soru gelir: **Telafi dersi yapacak mısınız?**
 
 **Borç nasıl hesaplanıyor?** Öğrencinin sayfasında **Hesap dökümü**'ne dokunun. Her ders ücreti ve her ödeme tarihiyle tek tek yazar; ödemeler yeşildir, sağdaki sütun o güne kadarki borcu gösterir.
 
+**Ödemeyi yanlış mı yazdınız?** Hesap dökümünde o ödemenin altındaki **Düzelt**'e dokunun. Tutarı, günü değiştirebilir ya da ödemeyi silebilirsiniz.
+
 ---
 
 ## 5. Veliye mesaj göndermek
@@ -103,6 +107,8 @@ Mesajı isterseniz değiştirin, sonra WhatsApp'ta **Gönder**'e basın.
 Öğrencinin sayfasına girin, **Ders saatleri** bölümünde eski saate dokunun, yeni günü ve saati seçin. Geçmiş dersler ve ödemeler bozulmaz; o gün işaretlediğiniz ders de olduğu gibi kalır.
 
 **Ücret değişirse** (ör. yeni dönemde zam): öğrencinin sayfasında **Bilgileri düzenle** → yeni ücreti yazın. **Yeni ücret hangi günden itibaren geçerli?** sorusuna tarihi seçin. O günden önceki dersler eski ücretle hesaplanmaya devam eder.
+
+**Ayrılan öğrenci geri dönerse:** öğrencinin sayfasında **Öğrenci geri döndü**'ye dokunun. Uygulama eski ders saatlerini de açmak isteyip istemediğinizi sorar. Aradaki dönem için ücret yazılmaz.
 
 Yeni bir öğrenci "hangi saatler müsait?" diye sorarsa: **Program** sekmesi → **Boş saatlerim**. Listeyi WhatsApp ile gönderebilirsiniz.
 

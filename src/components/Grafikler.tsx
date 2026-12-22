@@ -107,7 +107,8 @@ export function CizgiGrafik({ veriler, hedef, baslik, birim = 'net' }: { veriler
   const minV = Math.min(...degerler);
   const pay = Math.max(5, (maxV - minV) * 0.15);
   const ustS = Math.ceil((maxV + pay) / 5) * 5;
-  const altS = Math.max(0, Math.floor((minV - pay) / 5) * 5);
+  // Net eksiye düşebilir (çok yanlışta); o zaman eksen sıfırın altına iner
+  const altS = Math.max(minV < 0 ? -Infinity : 0, Math.floor((minV - pay) / 5) * 5);
   const x = (i: number) => (veriler.length === 1 ? (sol + G - sag) / 2 : sol + ((G - sol - sag) * i) / (veriler.length - 1));
   const y = (d: number) => ust + (Y - ust - alt) * (1 - (d - altS) / (ustS - altS || 1));
   const yol = veriler.map((v, i) => `${i ? 'L' : 'M'}${x(i)},${y(v.deger)}`).join(' ');

@@ -1,4 +1,4 @@
-import type { DersKaydi, ISODate, Kocluk, Ogrenci, ProgramSatiri, Ucret, Veri } from './types';
+import type { DersKaydi, ISODate, Kocluk, KoclukDonemi, Ogrenci, ProgramSatiri, Ucret, Veri } from './types';
 import { olayAnahtari, satirGecerliMi } from './program';
 import { ayEkle, gunEkle } from '../lib/tarih';
 
@@ -181,6 +181,79 @@ export function geriDonus(o: Ogrenci, tarih: ISODate): Pick<Ogrenci, 'ayrilisTar
   const araVermeler = [...(o.araVermeler ?? [])];
   if (o.ayrilisTarihi < tarih) araVermeler.push({ ayrilis: o.ayrilisTarihi, donus: tarih });
   return { ayrilisTarihi: undefined, araVermeler: araVermeler.length ? araVermeler : undefined };
+}
+
+/** Öğrenci ayrılınca o gün kapanan haftalık ders saatleri (geri dönerse yeniden açılabilir) */
+export function ayrilincaKapananSaatler(v: Veri, id: string): ProgramSatiri[] {
+  const ayrilis = v.ogrenciler.find((o) => o.id === id)?.ayrilisTarihi;
+  return ayrilis ? v.program.filter((s) => s.ogrenciId === id && s.bitis === ayrilis && s.baslangic <= ayrilis) : [];
+}
+
+/** Ayrılan öğrenci geri döner; istenirse ayrılırken kapanan ders saatleri dönüş gününden itibaren yeniden başlar */
+export function ogrenciyiGeriDondur(v: Veri, id: string, tarih: ISODate, saatleriAc: boolean, yeniId: () => string): Veri {
+  const o = v.ogrenciler.find((x) => x.id === id);
+  if (!o?.ayrilisTarihi) return v;
+  let program = v.program;
+  if (saatleriAc) {
+    const kapanan = ayrilincaKapananSaatler(v, id);
+    const idler = new Set(kapanan.map((s) => s.id));
+    // Aynı gün geri alındıysa eski satır sürer; araya gün girdiyse geçmiş bozulmasın diye yeni satır açılır
+    program =
+      tarih <= gunEkle(o.ayrilisTarihi, 1)
+        ? v.program.map((s) => (idler.has(s.id) ? { ...s, bitis: undefined } : s))
+        : [...v.program, ...kapanan.map((s) => ({ ...s, id: yeniId(), baslangic: tarih, bitis: undefined }))];
+  }
+  return { ...v, program, ogrenciler: v.ogrenciler.map((x) => (x.id === id ? { ...x, ...geriDonus(x, tarih) } : x)) };
+}
+
+// ---------- Öğrenci bilgilerini düzenleme ----------
+
+/**
+ * Öğrenci formunu kaydeder ve programı buna uydurur:
+ * - Başlangıç günü düzeltildiyse o gün başlayan ders saatleri ve koçluk da yeni güne taşınır.
+ * - Koçluk kapatıldıysa haftalık koçluk görüşme saatleri `bugunT` gününden itibaren kalkar.
+ */
+export function ogrenciyiDuzenle(v: Veri, id: string, p: Partial<Ogrenci>, bugunT: ISODate): Veri {
+  const eski = v.ogrenciler.find((o) => o.id === id);
+  if (!eski) return v;
+  let yeni: Ogrenci = { ...eski, ...p };
+  let sonuc = v;
+  if (yeni.baslangic !== eski.baslangic) {
+    sonuc = programBaslangiciniTasi(sonuc, id, eski.baslangic, yeni.baslangic);
+    yeni = { ...yeni, kocluk: koclukBaslangiciniTasi(eski, yeni) };
+  }
+  if (eski.kocluk?.aktif && !yeni.kocluk?.aktif) {
+    for (const s of sonuc.program.filter((x) => x.ogrenciId === id && x.tur === 'kocluk')) {
+      sonuc = programSatiriniKaldir(sonuc, s.id, bugunT);
+    }
+  }
+  return { ...sonuc, ogrenciler: sonuc.ogrenciler.map((o) => (o.id === id ? yeni : o)) };
+}
+
+function programBaslangiciniTasi(v: Veri, ogrenciId: string, eskiBas: ISODate, yeniBas: ISODate): Veri {
+  const tasinan = new Set(v.program.filter((s) => s.ogrenciId === ogrenciId && s.baslangic === eskiBas).map((s) => s.id));
+  if (!tasinan.size) return v;
+  return {
+    ...v,
+    program: v.program.map((s) => (tasinan.has(s.id) ? { ...s, baslangic: yeniBas } : s)),
+    // Yeni başlangıçtan önce elle işaretlenmiş dersler tek seferlik ders olarak kalır
+    dersler: v.dersler.map((d) =>
+      d.programId && tasinan.has(d.programId) && !d.ekDers && d.tarih < yeniBas && d.durum !== 'planli' ? { ...d, ekDers: true } : d,
+    ),
+  };
+}
+
+/** Koçluk öğrenciyle aynı gün başlamışsa (yanlış girilen) başlangıç günü birlikte düzelir */
+function koclukBaslangiciniTasi(eski: Ogrenci, yeni: Ogrenci): Kocluk | undefined {
+  const k = yeni.kocluk;
+  if (!k || !eski.kocluk) return k;
+  const eskiBas = eski.baslangic;
+  const yeniBas = yeni.baslangic;
+  const gecmis: KoclukDonemi[] | undefined = k.gecmis
+    ?.map((g) => (g.bas === eskiBas ? { ...g, bas: yeniBas } : g))
+    .filter((g) => g.bas < g.bitti);
+  const simdiki = eski.kocluk.aktif && eski.kocluk.baslangic === eskiBas && k.baslangic === eskiBas;
+  return { ...k, baslangic: simdiki ? yeniBas : k.baslangic, gecmis: gecmis?.length ? gecmis : undefined };
 }
 
 // ---------- Program satırı değişiklikleri ----------

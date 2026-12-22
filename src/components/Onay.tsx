@@ -7,24 +7,30 @@ interface OnayIstegi {
   evet: string;
   hayir?: string;
   tehlikeli?: boolean;
-  coz: (sonuc: boolean) => void;
+  /** true = evet, false = ikinci düğme, null = pencere kapatıldı */
+  coz: (sonuc: boolean | null) => void;
 }
 
 const useOnay = create<{ istek: OnayIstegi | null }>(() => ({ istek: null }));
 
-/** Kullanıcıdan açık bir onay ister. Sonuç: true = evet */
-export function onayIste(p: Omit<OnayIstegi, 'coz'>): Promise<boolean> {
+/** İki seçenekli soru. Pencere seçim yapılmadan kapatılırsa null döner: hiçbir şey yapılmamalı. */
+export function secimIste(p: Omit<OnayIstegi, 'coz'>): Promise<boolean | null> {
   return new Promise((coz) => useOnay.setState({ istek: { ...p, coz } }));
+}
+
+/** Kullanıcıdan açık bir onay ister. Sonuç: true = evet */
+export async function onayIste(p: Omit<OnayIstegi, 'coz'>): Promise<boolean> {
+  return (await secimIste(p)) === true;
 }
 
 export function OnayPenceresi() {
   const istek = useOnay((s) => s.istek);
-  const bitir = (sonuc: boolean) => {
+  const bitir = (sonuc: boolean | null) => {
     istek?.coz(sonuc);
     useOnay.setState({ istek: null });
   };
   return (
-    <Pencere acik={!!istek} onKapat={() => bitir(false)} baslik={istek?.baslik ?? ''} kapatYazisi="Vazgeç">
+    <Pencere acik={!!istek} onKapat={() => bitir(null)} baslik={istek?.baslik ?? ''} kapatYazisi="Vazgeç">
       {istek?.metin && <p style={{ marginBottom: '1.25rem' }}>{istek.metin}</p>}
       <div className="dugme-yigini">
         <button

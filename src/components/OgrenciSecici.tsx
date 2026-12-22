@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useDepo } from '../store/depo';
 import type { Ogrenci } from '../domain/types';
+import { sinifYazi } from '../domain/ogrenci';
 
 export function basHarfler(ad: string): string {
   return ad
@@ -18,12 +19,6 @@ export function BasHarf({ ogrenci }: { ogrenci: Pick<Ogrenci, 'ad' | 'renk'> }) 
       {basHarfler(ogrenci.ad)}
     </span>
   );
-}
-
-export function sinifYazi(o: Pick<Ogrenci, 'sinif'>): string {
-  if (o.sinif === 'mezun') return 'Mezun';
-  if (o.sinif === 'diger') return 'Diğer';
-  return `${o.sinif}. sınıf`;
 }
 
 /** Büyük satırlarla öğrenci seçme listesi (aktif öğrenciler, ada göre) */

@@ -63,6 +63,8 @@ function etkinDurum(
   return { durum: 'planli', otomatik: false };
 }
 
+export const tatilMi = (veri: Veri, tarih: ISODate) => veri.tatiller.some((x) => x.bas <= tarih && tarih <= x.bit);
+
 /** Bir tarih aralığındaki tüm dersler (saat sırasıyla) */
 export function dersOlaylari(
   veri: Veri,
@@ -74,7 +76,6 @@ export function dersOlaylari(
   const kayitMap = new Map(veri.dersler.map((d) => [d.id, d]));
   const sonuc: DersOlayi[] = [];
   const otomatik = veri.ayarlar.otomatikYapildi;
-  const tatilde = (t: ISODate) => veri.tatiller.some((x) => x.bas <= t && t <= x.bit);
   // Aynı öğrencinin aynı gün aynı saatte iki dersi olamaz: o saate alınmış bir ek/telafi
   // dersi varsa programdan gelen (henüz işaretlenmemiş) ders tekrar gösterilmez ve ücretlenmez.
   const ekDersSaatleri = new Set(
@@ -84,7 +85,7 @@ export function dersOlaylari(
   );
 
   for (const tarih of tarihAraligi(baslangic, bitis)) {
-    const tatil = tatilde(tarih);
+    const tatil = tatilMi(veri, tarih);
     for (const satir of veri.program) {
       if (!satirGecerliMi(satir, tarih)) continue;
       const ogrenci = ogrenciMap.get(satir.ogrenciId);
@@ -135,9 +136,6 @@ export function dersOlaylari(
 export function gununDersleri(veri: Veri, tarih: ISODate, bugunT: ISODate): DersOlayi[] {
   return dersOlaylari(veri, tarih, tarih, bugunT);
 }
-
-/** Ders "gerçekleşti" mi (ücret ve istatistik için)? */
-export const yapildiMi = (o: Pick<DersOlayi, 'durum'>) => o.durum === 'yapildi';
 
 /** İptal/ertelenmiş olsa bile takvimde görünmeye devam eden ama sayılmayan dersler */
 export const iptalMi = (o: Pick<DersOlayi, 'durum'>) =>
@@ -219,20 +217,24 @@ export const VARSAYILAN_CALISMA: Record<Gun, CalismaAraligi | null> = {
   7: { bas: '10:00', bit: '19:00' },
 };
 
-/** Bir haftanın her günü için, en az `enAzDk` uzunluğundaki boş aralıklar */
+/**
+ * Bir haftanın her günü için, en az `enAzDk` uzunluğundaki boş aralıklar.
+ * Tatil günleri boş sayılmaz. `simdiDk` verilirse bugünün geçmiş saatleri gösterilmez.
+ */
 export function bosSaatler(
   veri: Veri,
   haftaPazartesi: ISODate,
   bugunT: ISODate,
   calisma: Record<Gun, CalismaAraligi | null> = VARSAYILAN_CALISMA,
   enAzDk = 60,
+  simdiDk = 0,
 ): { gun: Gun; tarih: ISODate; araliklar: CalismaAraligi[] }[] {
   const sonuc: { gun: Gun; tarih: ISODate; araliklar: CalismaAraligi[] }[] = [];
   for (let i = 0; i < 7; i++) {
     const tarih = gunEkle(haftaPazartesi, i);
     const gun = haftaninGunu(tarih);
     const aralik = calisma[gun];
-    if (!aralik) {
+    if (!aralik || tatilMi(veri, tarih)) {
       sonuc.push({ gun, tarih, araliklar: [] });
       continue;
     }
@@ -241,10 +243,14 @@ export function bosSaatler(
       .map((o) => [dakikaya(o.saat), dakikaya(o.saat) + o.sureDk] as const)
       .sort((a, b) => a[0] - b[0]);
     const araliklar: CalismaAraligi[] = [];
-    let imlec = dakikaya(aralik.bas);
     const son = dakikaya(aralik.bit);
+    // Bugün için: şimdiden sonraki ilk çeyrek saatten başla
+    const enErken = tarih === bugunT ? Math.ceil(simdiDk / 15) * 15 : 0;
+    let imlec = Math.max(dakikaya(aralik.bas), enErken);
     for (const [b, e] of doluluk) {
-      if (b - imlec >= enAzDk) araliklar.push({ bas: saate(imlec), bit: saate(Math.min(b, son)) });
+      // Çalışma saatinden sonraki ders aralığı uzatmaz
+      const bit = Math.min(b, son);
+      if (bit - imlec >= enAzDk) araliklar.push({ bas: saate(imlec), bit: saate(bit) });
       imlec = Math.max(imlec, e);
     }
     if (son - imlec >= enAzDk) araliklar.push({ bas: saate(imlec), bit: saate(son) });
@@ -263,7 +269,10 @@ export function telafiBekleyenler(veri: Veri): DersKaydi[] {
       if (d.telafi !== 'gerekli') return false;
       if (!d.telafiDersId) return true;
       const t = kayitMap.get(d.telafiDersId);
-      return !t || t.durum === 'ogretmen_iptal' || t.durum === 'ogrenci_iptal';
+      if (!t) return true;
+      // Telafi dersi de iptal olduysa: onun için telafi kararı verildiyse takip artık onun üzerinden
+      // yürür (yoksa aynı ders listede iki kez görünür), verilmediyse asıl ders bekler.
+      return (t.durum === 'ogretmen_iptal' || t.durum === 'ogrenci_iptal') && !t.telafi;
     })
     .filter((d) => veri.ogrenciler.some((o) => o.id === d.ogrenciId && !o.ayrilisTarihi))
     .sort((a, b) => a.tarih.localeCompare(b.tarih));

@@ -3,13 +3,14 @@ import { CalendarPlus, ChevronLeft, ChevronRight, Clock, Coffee, Printer, Rotate
 import { Baslik } from '../components/Iskelet';
 import { useDepo } from '../store/depo';
 import { dersOlaylari, iptalMi, telafiBekleyenler, type DersOlayi } from '../domain/program';
-import { bugun, gunEkle, haftaBasi, kisaTarih, GUN_ADLARI, haftaninGunu, sureYazi, toplamSaatYazi, bitisSaati, AY_ADLARI } from '../lib/tarih';
+import { aralikYazi, bugun, gunEkle, haftaBasi, kisaTarih, GUN_ADLARI, haftaninGunu, sureYazi, toplamSaatYazi, bitisSaati, AY_ADLARI } from '../lib/tarih';
 import { DersPenceresi } from '../components/DersPenceresi';
 import { EkDersPenceresi } from '../components/EkDersPenceresi';
 import { DurumRozeti } from '../components/DurumRozeti';
 import { useYardim } from '../components/Yardim';
 import { git } from '../lib/rota';
 import { useSimdi } from '../lib/useSimdi';
+import { yazdir } from '../lib/paylas';
 
 function haftaYazisi(pazartesi: string): string {
   const pazar = gunEkle(pazartesi, 6);
@@ -75,7 +76,7 @@ export function Hafta() {
             <Coffee aria-hidden />
             <span>
               <span className="uyari__baslik">{t.ad}</span>
-              {kisaTarih(t.bas, bugunT)} – {kisaTarih(t.bit, bugunT)} arası dersler yapılmayacak.
+              {aralikYazi(t.bas, t.bit, bugunT)}: programdaki dersler yapılmıyor.
             </span>
           </div>
         ))}
@@ -157,7 +158,7 @@ export function Hafta() {
           <button type="button" className="dugme dugme--ikincil dugme--tam" onClick={() => git('/tatiller')}>
             <Coffee aria-hidden /> Tatil / izin ekle
           </button>
-          <button type="button" className="dugme dugme--ikincil dugme--tam" onClick={() => window.print()}>
+          <button type="button" className="dugme dugme--ikincil dugme--tam" onClick={() => yazdir(`Ders programı ${haftaYazisi(pazartesi)}`)}>
             <Printer aria-hidden /> Bu haftayı yazdır
           </button>
           <button type="button" className="dugme dugme--sade dugme--tam" onClick={() => git('/ayarlar/takvim')}>

@@ -14,10 +14,11 @@ import { git } from '../lib/rota';
 import { whatsappLinki } from '../lib/telefon';
 import { whatsappAc } from '../lib/paylas';
 import { haftalikHedefMesaji, haftalikKoclukRaporu } from '../domain/mesajlar';
+import { iletisim } from '../domain/ogrenci';
 
 type Bolum = 'denemeler' | 'hedefler' | 'konular' | 'gorusmeler';
 
-export function KoclukOgrenci({ id, bolum }: { id: string; bolum?: string }) {
+export function KoclukOgrenci({ id, bolum, tur }: { id: string; bolum?: string; tur: DenemeTuru }) {
   const veri = useDepo((s) => s.veri);
   const o = veri.ogrenciler.find((x) => x.id === id);
   const aktif: Bolum = (['denemeler', 'hedefler', 'konular', 'gorusmeler'] as Bolum[]).includes(bolum as Bolum) ? (bolum as Bolum) : 'denemeler';
@@ -33,13 +34,13 @@ export function KoclukOgrenci({ id, bolum }: { id: string; bolum?: string }) {
   const k = o.kocluk;
   const bugunT = bugun();
   const denemeler = ogrenciDenemeleri(veri, o.id);
-  const veliTel = o.veliTelefon || o.telefon;
+  const kisi = iletisim(o);
 
   const raporGonder = () => {
     const sonDeneme = denemeler.at(-1);
     const ayniTur = sonDeneme ? denemeler.filter((d) => d.tur === sonDeneme.tur) : [];
     const link = whatsappLinki(
-      veliTel,
+      kisi?.telefon,
       haftalikKoclukRaporu({
         ogrenci: o,
         ogretmen: veri.ayarlar.ogretmenAdi,
@@ -72,19 +73,19 @@ export function KoclukOgrenci({ id, bolum }: { id: string; bolum?: string }) {
           {sekme('gorusmeler', 'Görüşme notları')}
         </nav>
 
-        {aktif === 'denemeler' && <Denemeler ogrenciId={o.id} hedefTyt={k?.hedefTytNet} hedefAyt={k?.hedefAytNet} alanTyt={k?.alan === 'TYT'} />}
+        {aktif === 'denemeler' && <Denemeler ogrenciId={o.id} hedefTyt={k?.hedefTytNet} hedefAyt={k?.hedefAytNet} alanTyt={k?.alan === 'TYT'} secilenTur={tur} />}
         {aktif === 'hedefler' && <Hedefler ogrenciId={o.id} />}
         {aktif === 'konular' && <KonuTakibi ogrenci={o} />}
         {aktif === 'gorusmeler' && <Gorusmeler ogrenciId={o.id} />}
 
         <hr className="ayrac" />
         <div className="dugme-yigini">
-          {veliTel && whatsappLinki(veliTel, '') && (
+          {kisi && (
             <button type="button" className="dugme dugme--whatsapp dugme--tam" onClick={raporGonder}>
-              <MessageCircle aria-hidden /> Veliye haftalık rapor gönder
+              <MessageCircle aria-hidden /> {kisi.kimeYazi} haftalık rapor gönder
             </button>
           )}
-          {!veliTel && <p className="ipucu">Veliye rapor gönderebilmek için öğrencinin bilgilerine veli telefonunu ekleyin.</p>}
+          {!kisi && <p className="ipucu">Veliye rapor gönderebilmek için öğrencinin bilgilerine veli telefonunu ekleyin.</p>}
           <button type="button" className="dugme dugme--ikincil dugme--tam" onClick={() => git(`/ogrenci/${o.id}`)}>
             Öğrencinin ders ve ödeme sayfası
           </button>
@@ -96,9 +97,11 @@ export function KoclukOgrenci({ id, bolum }: { id: string; bolum?: string }) {
 
 // ---------- Denemeler ----------
 
-function Denemeler({ ogrenciId, hedefTyt, hedefAyt, alanTyt }: { ogrenciId: string; hedefTyt?: number; hedefAyt?: number; alanTyt: boolean }) {
+function Denemeler({ ogrenciId, hedefTyt, hedefAyt, alanTyt, secilenTur }: { ogrenciId: string; hedefTyt?: number; hedefAyt?: number; alanTyt: boolean; secilenTur: DenemeTuru }) {
   const veri = useDepo((s) => s.veri);
-  const [tur, setTur] = useState<DenemeTuru>('TYT');
+  // Seçilen tür adreste durur: AYT denemesi ekleyip dönünce AYT listesi açık kalır
+  const tur: DenemeTuru = alanTyt ? 'TYT' : secilenTur;
+  const setTur = (t: DenemeTuru) => git(`/kocluk/${ogrenciId}/denemeler/${t}`, { degistir: true });
   const liste = ogrenciDenemeleri(veri, ogrenciId, tur);
   const bolumler = bolumOrtalamalari(liste, 3);
   const enZayif = [...bolumler].sort((a, b) => a.ortalamaNet / a.soru - b.ortalamaNet / b.soru)[0];
@@ -129,6 +132,8 @@ function Denemeler({ ogrenciId, hedefTyt, hedefAyt, alanTyt }: { ogrenciId: stri
         <>
           <h2 style={{ marginTop: '1.5rem' }}>{tur} netleri</h2>
           <CizgiGrafik
+            // Tür ya da deneme sayısı değişince seçili nokta yeniden son deneme olsun
+            key={`${tur}-${liste.length}`}
             baslik={`${tur} toplam net gelişimi`}
             hedef={hedef}
             veriler={liste.slice(-8).map((d) => {
@@ -337,7 +342,7 @@ function HedefDuzenle({ hedef, onKapat }: { hedef: HaftalikHedef | null; onKapat
             type="button"
             className="dugme dugme--tehlike-cizgi dugme--tam"
             onClick={async () => {
-              if (await onayIste({ baslik: 'Bu hedef silinsin mi?', metin: hedef.metin, evet: 'Evet, sil', tehlikeli: true })) {
+              if (await onayIste({ baslik: 'Bu görev silinsin mi?', metin: hedef.metin, evet: 'Evet, sil', tehlikeli: true })) {
                 islemler.hedefSil(hedef.id);
                 setHedefId(null);
                 onKapat();

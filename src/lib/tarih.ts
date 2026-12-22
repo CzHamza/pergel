@@ -103,6 +103,11 @@ export function kisaTarih(t: ISODate, referans: ISODate = bugun()): string {
   return `${g} ${AY_ADLARI[m - 1]}${yil}`;
 }
 
+/** '1 Ocak – 3 Ocak'; tek günse yalnızca '1 Ocak' */
+export function aralikYazi(bas: ISODate, bit: ISODate, referans: ISODate = bugun()): string {
+  return bas === bit ? kisaTarih(bas, referans) : `${kisaTarih(bas, referans)} – ${kisaTarih(bit, referans)}`;
+}
+
 /** '2026-12' -> 'Aralık 2026' */
 export function ayAdi(ayAnahtari: string): string {
   const [y, m] = ayAnahtari.split('-').map(Number);

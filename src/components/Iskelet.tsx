@@ -6,6 +6,8 @@ export function Baslik(p: {
   baslik: string;
   alt?: ReactNode;
   geriYolu?: string;
+  /** Geri düğmesi sayfadan çıkmak yerine bunu yapsın (ör. bir önceki adım) */
+  onGeri?: () => void;
   onYardim?: () => void;
   sag?: ReactNode;
   defter?: boolean;
@@ -27,7 +29,7 @@ export function Baslik(p: {
     return (
       <>
         <div className="ust-cubuk">
-          <button type="button" className="geri-dugmesi" onClick={() => geri(geriYolu)}>
+          <button type="button" className="geri-dugmesi" onClick={p.onGeri ?? (() => geri(geriYolu))}>
             <ChevronLeft aria-hidden size={26} /> Geri
           </button>
           {dugmeler}
