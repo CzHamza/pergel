@@ -2,7 +2,7 @@
  * Dosya paylaşma / indirme. Telefonda "Paylaş" menüsünü açar (WhatsApp, Drive, e-posta...),
  * desteklenmiyorsa dosyayı indirir.
  */
-export async function dosyaPaylas(p: { dosyaAdi: string; icerik: string; tur: string; baslik: string; metin?: string }): Promise<'paylasildi' | 'indirildi' | 'vazgecildi'> {
+export async function dosyaPaylas(p: { dosyaAdi: string; icerik: BlobPart; tur: string; baslik: string; metin?: string }): Promise<'paylasildi' | 'indirildi' | 'vazgecildi'> {
   const dosya = new File([p.icerik], p.dosyaAdi, { type: p.tur });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.canShare?.({ files: [dosya] }) && nav.share) {
@@ -18,7 +18,7 @@ export async function dosyaPaylas(p: { dosyaAdi: string; icerik: string; tur: st
   return 'indirildi';
 }
 
-export function dosyaIndir(dosyaAdi: string, icerik: string, tur: string) {
+export function dosyaIndir(dosyaAdi: string, icerik: BlobPart, tur: string) {
   const blob = new Blob([icerik], { type: tur });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

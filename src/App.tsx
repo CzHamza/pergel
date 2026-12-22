@@ -12,6 +12,7 @@ import { Ogrenciler } from './screens/Ogrenciler';
 import { OgrenciDetay } from './screens/OgrenciDetay';
 import { OgrenciFormu } from './screens/OgrenciFormu';
 import { HesapDokumu } from './screens/HesapDokumu';
+import { GelisimRaporu } from './screens/GelisimRaporu';
 import { Odemeler } from './screens/Odemeler';
 import { OdemeAl } from './screens/OdemeAl';
 import { AylikRaporSayfasi } from './screens/AylikRapor';
@@ -60,6 +61,7 @@ function eslestir(yol: string): Eslesme | null {
       if (c === 'duzenle') return tek(<OgrenciFormu key={`d-${b}`} ogrenciId={b} />);
       if (c === 'hesap') return tek(<HesapDokumu id={b} />);
       if (c === 'konular') return tek(<KonularSayfasi id={b} />);
+      if (c === 'gelisim') return tek(<GelisimRaporu key={b} id={b} />);
       return null;
     case 'odemeler':
       return p.length === 1 ? tek(<Odemeler />, '/odemeler') : null;

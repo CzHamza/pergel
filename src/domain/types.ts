@@ -108,6 +108,9 @@ export type DersDurumu =
   /** Tatil/izin aralığına denk gelen ders (kaydedilmez, hesaplanır) */
   | 'tatil';
 
+/** Verilen ödev sonraki derste nasıl geldi? */
+export type OdevDurumu = 'yapti' | 'yarim' | 'yapmadi';
+
 export type TelafiDurumu = 'gerekli' | 'yapildi' | 'gerek_yok';
 
 /**
@@ -132,8 +135,15 @@ export interface DersKaydi {
   yerineGectigiDersId?: string;
   /** Programda olmayan tek seferlik ders */
   ekDers?: boolean;
+  /** Konu listesinden seçilen konular (bkz. domain/konular.ts, konuAnahtari) */
+  konular?: string[];
+  /** Konunun ayrıntısı ya da listede olmayan konu, serbest metin */
   konu?: string;
+  /** Bu derste verilen ödev */
   odev?: string;
+  /** Bu derste verilen ödev yapılmış mı? (sonraki derste işaretlenir) */
+  odevDurumu?: OdevDurumu;
+  /** Öğretmenin kendine notu: veliye giden hiçbir mesaja ya da rapora yazılmaz */
   not?: string;
 }
 
@@ -164,6 +174,8 @@ export interface Deneme {
   ad: string;
   tur: DenemeTuru;
   bolumler: DenemeBolumu[];
+  /** Yanlış yapılan matematik konuları (konuAnahtari) */
+  yanlisKonular?: string[];
 }
 
 export interface Gorusme {
@@ -184,6 +196,8 @@ export interface HaftalikHedef {
   /** Soru hedefi (isteğe bağlı) */
   hedefSoru?: number;
   cozulenSoru?: number;
+  /** Denemedeki yanlış konudan eklendiyse o konu (konuAnahtari) */
+  konu?: string;
   tamam: boolean;
 }
 
@@ -228,4 +242,6 @@ export interface Veri {
   tatiller: Tatil[];
   /** konuDurumlari[ogrenciId][`${liste}|${konu}`] */
   konuDurumlari: Record<string, Record<string, KonuDurumu>>;
+  /** Aylık gelişim raporundaki öğretmen notu: raporNotlari[ogrenciId]['2026-12'] */
+  raporNotlari: Record<string, Record<string, string>>;
 }

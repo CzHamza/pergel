@@ -10,6 +10,7 @@ const SAYFALAR = [
   '/ogrenci/ornek-elif',
   '/ogrenci/ornek-elif/hesap',
   '/ogrenci/ornek-elif/konular',
+  '/ogrenci/ornek-elif/gelisim',
   '/ogrenci/ornek-elif/duzenle',
   '/ogrenci-ekle',
   '/odemeler',
@@ -62,7 +63,7 @@ for (const [g, sayfalar] of GRUPLAR.entries()) test(`ana sayfalar erişilebilirl
 
 test('ders penceresi açıkken erişilebilirlik', async ({ page }) => {
   await ornekleriYukle(page);
-  await page.getByRole('button', { name: /ders yapılmadı/ }).first().click();
+  await page.getByRole('button', { name: /İptal \/ ertele/ }).first().click();
   await expect(page.locator('dialog[open]')).toBeVisible();
   const hatalar = await denetle(page, 'ders penceresi');
   console.log(hatalar.join('\n') || 'Hiç sorun bulunmadı');

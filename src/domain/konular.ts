@@ -48,6 +48,16 @@ export function ogrenciListeleri(o: Ogrenci): KonuListesi[] {
 
 export const konuAnahtari = (liste: string, unite: string, konu: string) => `${liste}|${unite}|${konu}`;
 
+/** Anahtardan konu adı. Liste sonradan değişse de eski kayıtların adı okunabilsin diye anahtarın kendisinden alınır. */
+export const konuAdi = (anahtar: string) => anahtar.split('|').at(-1) ?? anahtar;
+
+/** Konunun bulunduğu liste: 'tyt', 'ayt', 'sinif-11' */
+export const konununListesi = (anahtar: string) => anahtar.split('|')[0];
+
+/** Düğmeye sığan kısa liste adı: '11. sınıf', 'TYT' */
+export const listeKisaAdi = (l: KonuListesi) =>
+  l.anahtar.startsWith('sinif-') ? `${l.anahtar.slice(6)}. sınıf` : l.ad.replace(' Matematik', '');
+
 export const KONU_DURUM_ADLARI: Record<KonuDurumu, string> = {
   calisiliyor: 'Çalışıyoruz',
   tamam: 'Bitti',

@@ -10,7 +10,8 @@ const ICERIK: Record<YardimKonusu, { baslik: string; maddeler: ReactNode[] }> = 
     maddeler: [
       'Bugünkü dersleriniz saat sırasıyla burada. Sarı ile işaretli olan sıradaki dersiniz.',
       <>Ders bittiğinde yeşil <strong>Yapıldı</strong> düğmesine dokunun. Unutursanız sorun değil: gün bitince işaretlenmemiş dersler kendiliğinden "yapıldı" sayılır.</>,
-      <>Ders olmadıysa ya da başka güne aldıysanız <strong>Yapılmadı</strong> düğmesine dokunun ve nedenini seçin.</>,
+      <>Ders iptal olduysa, öğrenci gelmediyse ya da dersi başka güne aldıysanız <strong>İptal / ertele</strong> düğmesine dokunun ve nedenini seçin. Yalnızca o günün dersi iptal olur.</>,
+      <>Mavi çizgili kutuda <strong>geçen derste</strong> ne işlediğiniz ve verdiğiniz ödev yazar. Öğrenci ödevini yapmış mı, oradan işaretleyin.</>,
       'Öğrencinin adına dokunursanız konu ve ödev yazabilir, veliye WhatsApp mesajı gönderebilirsiniz.',
       <>Yanlış bir şeye dokunduysanız altta çıkan <strong>Geri al</strong> düğmesine basın.</>,
     ],
@@ -18,9 +19,9 @@ const ICERIK: Record<YardimKonusu, { baslik: string; maddeler: ReactNode[] }> = 
   hafta: {
     baslik: 'Program sayfası',
     maddeler: [
-      'Bu haftanın bütün dersleri gün gün burada.',
-      <>Önceki ya da sonraki haftaya geçmek için üstteki <strong>‹ Önceki</strong> ve <strong>Sonraki ›</strong> düğmelerini kullanın.</>,
-      'Bir derse dokunursanız durumunu değiştirebilir, başka güne alabilirsiniz.',
+      'Bu haftanın bütün dersleri tek tabloda: solda gün, sağda o günün dersleri. Bugün sarı renkle işaretli.',
+      <>Önceki ya da sonraki haftaya geçmek için üstteki <strong>Önceki hafta</strong> ve <strong>Sonraki hafta</strong> düğmelerini kullanın.</>,
+      <>Bir dersi iptal etmek ya da başka güne almak için derse, sonra <strong>Dersi iptal et / ertele</strong> düğmesine dokunun. Sonraki haftalar değişmez.</>,
       <><strong>Ek ders ekle</strong> ile programda olmayan tek seferlik ders ekleyebilirsiniz.</>,
       <><strong>Tatil ekle</strong> ile bayram ya da izin günlerindeki tüm dersleri tek seferde iptal edebilirsiniz.</>,
       <><strong>Boş saatlerim</strong> yeni bir öğrenciye hangi saatlerin uygun olduğunu gösterir; WhatsApp ile gönderebilirsiniz.</>,
@@ -31,6 +32,7 @@ const ICERIK: Record<YardimKonusu, { baslik: string; maddeler: ReactNode[] }> = 
     maddeler: [
       'Bütün öğrencileriniz burada. Bir öğrenciye dokunursanız bilgilerini, ders saatlerini ve ödemelerini görürsünüz.',
       <>Yeni öğrenci için en alttaki <strong>Yeni öğrenci ekle</strong> düğmesine dokunun. Adım adım soracağım.</>,
+      <>Dersi tamamen bırakan öğrencinin sayfasında en alttaki <strong>Bu öğrenciyle çalışmayı bitir</strong> düğmesine dokunun.</>,
       'Bırakan öğrenciler silinmez, "Ayrılan öğrenciler" bölümüne taşınır. Böylece eski ödemeleri kaybolmaz.',
     ],
   },
@@ -40,7 +42,9 @@ const ICERIK: Record<YardimKonusu, { baslik: string; maddeler: ReactNode[] }> = 
       'Velisini aramak ya da WhatsApp ile yazmak için yeşil düğmeleri kullanın.',
       <>Ders günü ya da saati değiştiyse <strong>Ders saatleri</strong> bölümünde ilgili saate dokunun. Geçmiş dersler bozulmaz.</>,
       <><strong>Hesap dökümü</strong> bu öğrencinin hangi ay kaç ders yaptığını ve ne ödediğini gösterir.</>,
+      <><strong>Aylık gelişim raporu</strong> işlenen konuları, ödevleri ve denemeleri veliye PDF olarak gönderir.</>,
       <>Bilgileri değiştirmek için <strong>Bilgileri düzenle</strong> düğmesine dokunun.</>,
+      <>Öğrenci dersi tamamen bıraktıysa en alttaki <strong>Bu öğrenciyle çalışmayı bitir</strong> düğmesine dokunun. Geçmişi ve borcu silinmez.</>,
     ],
   },
   yeniOgrenci: {
@@ -68,6 +72,7 @@ const ICERIK: Record<YardimKonusu, { baslik: string; maddeler: ReactNode[] }> = 
       'Koçluk yaptığınız öğrenciler burada. Son deneme netleri ve haftalık görevleri tek bakışta görünür.',
       <>Öğrenciye dokunun: <strong>Denemeler</strong>, <strong>Haftalık görevler</strong>, <strong>Konular</strong> ve <strong>Görüşmeler</strong> bölümleri açılır.</>,
       'Deneme sonucu girerken doğru ve yanlış sayılarını yazmanız yeterli; neti ben hesaplarım (4 yanlış 1 doğruyu götürür).',
+      <>Deneme eklerken <strong>Yanlış yapılan konuları seç</strong> derseniz en çok zorlandığı konular listelenir; tek dokunuşla haftalık göreve eklersiniz.</>,
       <><strong>Veliye haftalık rapor</strong> düğmesi, deneme ve görev özetini WhatsApp mesajı olarak hazırlar.</>,
       'Bir öğrenciyi koçluğa eklemek için öğrencinin sayfasında "Bilgileri düzenle" → "Koçluk" bölümünü açın.',
     ],

@@ -59,7 +59,7 @@ Uygulamayı açınca **Bugün** sayfası gelir. Bugünkü dersleriniz saat sıra
 
 **Ders yapıldıysa:** Bir şey yapmanız gerekmez. İsterseniz yeşil **Yapıldı**'ya dokunun. Dokunmasanız da gün bitince ders "yapıldı" sayılır.
 
-**Ders yapılmadıysa:** Kırmızı **Yapılmadı**'ya dokunun ve ne olduğunu seçin:
+**Ders iptal olduysa ya da yapılmadıysa:** Kırmızı **İptal / ertele**'ye dokunun ve ne olduğunu seçin. Yalnızca o ders iptal olur, sonraki haftalar değişmez.
 
 - **Başka bir güne aldık:** Yeni günü ve saati seçersiniz.
 - **Öğrenci gelemedi / iptal etti**
@@ -71,7 +71,28 @@ Sonra tek bir soru gelir: **Telafi dersi yapacak mısınız?**
 - **Hayır, telafi yok**
 - Öğrenci son dakika iptal ettiyse **Telafi yok, ücreti yine alınsın** da seçebilirsiniz.
 
-<img src="ekran/03-ders-yapilmadi.png" alt="Ders yapılmadı penceresi" width="280">
+Dersi siz iptal ettiyseniz son ekranda **Veliye iptali haber ver** düğmesi çıkar; mesaj WhatsApp'ta hazır gelir.
+
+<img src="ekran/03-ders-yapilmadi.png" alt="Ders iptal penceresi" width="280">
+
+### Geçen ders ve ödev
+
+Dersten sonra öğrencinin adına, sonra **Konu ve ödev yaz**'a dokunun:
+
+1. **Listeden konu seç** ile işlediğiniz konuyu seçin. Konu bittiyse **Bitti**'ye dokunun; konu takibi kendiliğinden güncellenir.
+2. Verdiğiniz ödevi yazın ve **Kaydet**'e dokunun.
+
+Bir sonraki derste **Bugün** sayfasında geçen dersin konusu ve ödevi görünür. **Ödevini yapmış mı?** sorusuna **Evet**, **Yarım** ya da **Hayır** deyin.
+
+<img src="ekran/22-konu-sec.png" alt="Listeden konu seçme" width="280">
+
+### Haftalık programınız
+
+Alttaki **Program** sekmesi bütün haftayı tek tabloda gösterir: solda gün, sağda o günün dersleri. Bugün **sarı** renktedir. **Önceki hafta** ve **Sonraki hafta** düğmeleriyle diğer haftalara bakabilirsiniz.
+
+Başka bir günün dersini iptal etmek ya da ertelemek için derse, sonra **Dersi iptal et / ertele**'ye dokunun. İptal edilen dersin üstü çizilir. Öğrenci sonradan gelecek olursa aynı derse dokunup **İptali kaldır, ders yapılacak** deyin.
+
+<img src="ekran/04-program.png" alt="Haftalık program" width="280">
 
 ---
 
@@ -102,6 +123,17 @@ Yeşil **WhatsApp** düğmeleri veliye hazır mesaj açar. Örnekler:
 
 Mesajı isterseniz değiştirin, sonra WhatsApp'ta **Gönder**'e basın.
 
+### Aylık gelişim raporu
+
+Öğrencinin sayfasında **Aylık gelişim raporu**'na dokunun. Yapılan dersler, işlenen konular, ödevler ve denemeler hazır gelir. İsterseniz altına kısa bir not yazın, sonra:
+
+1. **Raporu PDF olarak gönder**'e dokunun.
+2. Açılan listeden **WhatsApp**'ı, sonra veliyi seçin.
+
+Ödeme ve borç raporda **yazmaz**. Yazsın isterseniz **Rapora ödeme ve borcu da ekle**'ye dokunun. "Kendinize not" kısmına yazdıklarınız ve görüşme notları rapora hiçbir zaman girmez.
+
+<img src="ekran/23-gelisim-raporu.png" alt="Aylık gelişim raporu" width="280">
+
 ---
 
 ## 6. Ders saati kalıcı olarak değişirse
@@ -109,6 +141,8 @@ Mesajı isterseniz değiştirin, sonra WhatsApp'ta **Gönder**'e basın.
 Öğrencinin sayfasına girin, **Ders saatleri** bölümünde eski saate dokunun, yeni günü ve saati seçin. Geçmiş dersler ve ödemeler bozulmaz; o gün işaretlediğiniz ders de olduğu gibi kalır.
 
 **Ücret değişirse** (ör. yeni dönemde zam): öğrencinin sayfasında **Bilgileri düzenle** → yeni ücreti yazın. **Yeni ücret hangi günden itibaren geçerli?** sorusuna tarihi seçin. O günden önceki dersler eski ücretle hesaplanmaya devam eder.
+
+**Öğrenci dersi tamamen bıraktıysa:** öğrencinin sayfasında en alttaki **Bu öğrenciyle çalışmayı bitir**'e dokunun. Sonraki dersleri programdan kalkar ve yeni ücret yazılmaz. O gün dersi varsa yapılıp yapılmayacağı sorulur. Geçmiş dersleri, ödemeleri ve varsa borcu silinmez; öğrenci **Öğrenciler** sayfasının altındaki **Ayrılan öğrenciler** bölümünde durur.
 
 **Ayrılan öğrenci geri dönerse:** öğrencinin sayfasında **Öğrenci geri döndü**'ye dokunun. Uygulama eski ders saatlerini de açmak isteyip istemediğinizi sorar. Aradaki dönem için ücret yazılmaz.
 
@@ -126,7 +160,7 @@ Yeni bir öğrenci "hangi saatler müsait?" diye sorarsa: **Program** sekmesi �
 
 **Koçluk** sekmesinde YKS'ye kaç gün kaldığı ve koçluk öğrencileriniz yazar. Bir öğrenciye dokunun:
 
-- **Denemeler:** **TYT deneme sonucu ekle** ile her testin doğru ve yanlış sayısını girin. Net kendiliğinden hesaplanır (4 yanlış 1 doğruyu götürür). Grafik netin nasıl değiştiğini gösterir.
+- **Denemeler:** **TYT deneme sonucu ekle** ile her testin doğru ve yanlış sayısını girin. Net kendiliğinden hesaplanır (4 yanlış 1 doğruyu götürür). Grafik netin nasıl değiştiğini gösterir. **Yanlış yapılan konuları seç** ile matematikte yanlış yaptığı konuları da işaretlerseniz, en çok zorlandığı konular listelenir; **Haftalık görevlere ekle** ile o konuyu bu haftanın görevi yapabilirsiniz.
 - **Haftalık görevler:** "200 paragraf sorusu" gibi görevler yazın, bitince işaretleyin. **Görevleri öğrenciye gönder** ile listeyi WhatsApp'tan yollayabilirsiniz.
 - **Konular:** Hangi konu bitti, hangisi tekrar istiyor.
 - **Görüşme notları:** Her görüşmede konuştuklarınız.

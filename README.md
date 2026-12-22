@@ -15,10 +15,13 @@ Uygulama telefonda çalışan bir web uygulamasıdır (PWA): bir bağlantıyla a
 ## Ne yapabiliyor?
 
 **Her gün**
-- **Bugün** sayfası: bugünkü dersler saat sırasıyla, sıradaki ders sarı "fosforlu kalem" ile işaretli. Büyük **Yapıldı / Yapılmadı** düğmeleri.
+- **Bugün** sayfası: bugünkü dersler saat sırasıyla, sıradaki ders sarı "fosforlu kalem" ile işaretli. Büyük **Yapıldı** ve **İptal / ertele** düğmeleri.
 - Yalnızca istisnaları işaretlemek yeterli: işaretlenmeyen geçmiş dersler kendiliğinden "yapıldı" sayılır (Ayarlar'dan kapatılabilir).
 - Yapılmayan ders için: başka güne alma, öğrenci iptali, öğretmen iptali, telafi takibi, son dakika iptalinde ücret alma seçeneği.
 - Her işlemden sonra 10 saniyelik **Geri al**; Ayarlar'da son 20 işlemin geçmişi.
+
+- **Ders hafızası**: geçen dersin konusu ve ödevi sonraki derste kendiliğinden görünür; ödev yapılmış / yarım / yapılmamış diye işaretlenir.
+- İşlenen konu hazır listeden seçilir, konu takibi kendiliğinden güncellenir.
 
 **Program**
 - Haftalık ders saati bir kere girilir, her hafta tekrar eder. Çakışma uyarısı.
@@ -38,10 +41,12 @@ Uygulama telefonda çalışan bir web uygulamasıdır (PWA): bir bağlantıyla a
 - YKS geri sayımı (2027 TYT: 19 Haziran 2027; Ayarlar'dan değiştirilebilir).
 - TYT/AYT deneme girişi: test test doğru/yanlış, net = doğru − yanlış/4. Alan (SAY/EA/SÖZ/DİL) bazında AYT testleri, soru sayıları düzenlenebilir.
 - Net grafiği ve hedef net çizgisi, en çok zorlandığı test uyarısı.
+- Denemede yanlış yapılan matematik konuları: en çok tekrar edenler listelenir, tek dokunuşla haftalık görev olur.
 - Haftalık görevler (ilerlemeli), görüşme notları, konu takibi (9–12. sınıf, TYT ve AYT konu listeleri, 2026-2027 müfredatına göre).
 
 **Veli iletişimi (WhatsApp)**
 - Hazır mesajlar: ders sonrası, ödeme hatırlatma, ödeme alındı, ders değişikliği, iptal, hatırlatma, haftalık koçluk raporu, haftalık görevler, aylık hesap özeti, boş saatler.
+- **Aylık gelişim raporu** (PDF): işlenen konular, ödevler, denemeler, net grafiği ve öğretmen notu. Ödeme bilgisi yalnızca istenirse eklenir; öğretmenin kendine notları hiç girmez.
 - Türkçe ekler doğru çekilir ("Ali'nin", "15:00'te", "19:00'a").
 - Uygulama kendi kendine mesaj göndermez; WhatsApp açılır, **Gönder**'e öğretmen basar.
 
@@ -143,6 +148,8 @@ src/
     hesap.ts       Ücret tipleri, borç/ödeme, hesap dökümü, aylık rapor
     kocluk.ts      Net hesabı, TYT/AYT testleri, haftalık görevler
     donemler.ts    Ücret geçmişi, koçluk dönemleri, ara verme, ders saati ve başlangıç günü değişikliği
+    dersNotu.ts    Ders hafızası: konu, ödev, geçen ders
+    gelisim.ts     Aylık gelişim raporu, tekrar eden yanlış konular
     odeme.ts       Ödeme yöntemleri, tutar denetimi
     ogrenci.ts     Sınıf yazısı, mesajın gideceği numara
     mesajlar.ts    WhatsApp mesaj şablonları

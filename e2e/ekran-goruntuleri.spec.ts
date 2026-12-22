@@ -30,7 +30,7 @@ test('ekran görüntüleri', async ({ page }) => {
   await page.addStyleTag({ content: '.bildirim { display: none !important; }' });
   await cek(page, '02-bugun');
 
-  await page.getByRole('button', { name: /ders yapılmadı/ }).first().click();
+  await page.getByRole('button', { name: /İptal \/ ertele/ }).first().click();
   await expect(page.locator('dialog[open]')).toBeVisible();
   await cek(page, '03-ders-yapilmadi');
   await page.goBack();
@@ -54,6 +54,16 @@ test('ekran görüntüleri', async ({ page }) => {
   await cek(page, '18-bos-saatler', '/bos-saatler');
   await cek(page, '19-tatiller', '/tatiller');
   await cek(page, '20-yardim', '/yardim');
+
+  // Ders notu: listeden konu seçimi
+  await page.evaluate(() => (location.hash = '#/ogrenci/ornek-elif'));
+  await page.getByRole('button', { name: /Türev: zincir kuralı/ }).click();
+  await page.getByRole('button', { name: 'Konu ve ödevi düzenle' }).click();
+  await page.getByRole('button', { name: 'Konuları değiştir' }).click();
+  await cek(page, '22-konu-sec');
+  await page.goBack();
+  await page.goBack();
+  await cek(page, '23-gelisim-raporu', '/ogrenci/ornek-elif/gelisim');
 
   // Yeni öğrenci, 4. adım: haftada birden fazla gün seçimi
   await page.evaluate(() => (location.hash = '#/ogrenci-ekle'));

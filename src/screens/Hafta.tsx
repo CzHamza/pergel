@@ -3,7 +3,7 @@ import { CalendarPlus, ChevronLeft, ChevronRight, Clock, Coffee, Printer, Rotate
 import { Baslik } from '../components/Iskelet';
 import { useDepo } from '../store/depo';
 import { dersOlaylari, iptalMi, telafiBekleyenler, type DersOlayi } from '../domain/program';
-import { aralikYazi, bugun, gunEkle, haftaBasi, kisaTarih, GUN_ADLARI, haftaninGunu, sureYazi, toplamSaatYazi, bitisSaati, AY_ADLARI } from '../lib/tarih';
+import { aralikYazi, bugun, gunEkle, haftaBasi, kisaTarih, GUN_ADLARI, haftaninGunu, toplamSaatYazi, bitisSaati, AY_ADLARI } from '../lib/tarih';
 import { DersPenceresi } from '../components/DersPenceresi';
 import { EkDersPenceresi } from '../components/EkDersPenceresi';
 import { DurumRozeti } from '../components/DurumRozeti';
@@ -25,7 +25,7 @@ export function Hafta() {
   const bugunT = bugun(useSimdi());
   const [pazartesi, setPazartesi] = useState(() => haftaBasi(bugunT));
   const [secili, setSecili] = useState<DersOlayi | null>(null);
-  const [ekDers, setEkDers] = useState<{ tarih: string } | null>(null);
+  const [ekDers, setEkDers] = useState(false);
   const yardim = useYardim('hafta');
 
   const olaylar = useMemo(() => dersOlaylari(veri, pazartesi, gunEkle(pazartesi, 6), bugunT), [veri, pazartesi, bugunT]);
@@ -33,43 +33,35 @@ export function Hafta() {
   const gercek = olaylar.filter((o) => !iptalMi(o));
   const dersDk = gercek.filter((o) => o.tur === 'ders').reduce((t, o) => t + o.sureDk, 0);
   const koclukSayisi = gercek.filter((o) => o.tur === 'kocluk').length;
-  const buHafta = pazartesi === haftaBasi(bugunT);
+  const dersSayisi = gercek.length - koclukSayisi;
+  const buPazartesi = haftaBasi(bugunT);
+  const buHafta = pazartesi === buPazartesi;
+  const haftaAdi = buHafta ? 'Bu hafta: ' : pazartesi === gunEkle(buPazartesi, 7) ? 'Gelecek hafta: ' : pazartesi === gunEkle(buPazartesi, -7) ? 'Geçen hafta: ' : '';
   const ogr = (id: string) => veri.ogrenciler.find((o) => o.id === id);
   const tatiller = veri.tatiller.filter((t) => t.bit >= pazartesi && t.bas <= gunEkle(pazartesi, 6));
 
   return (
     <>
-      <Baslik baslik="Program" alt={buHafta ? 'Bu haftanın programı' : haftaYazisi(pazartesi)} onYardim={yardim.ac} />
+      <Baslik baslik="Program" alt={<span aria-live="polite">{haftaAdi}{haftaYazisi(pazartesi)}</span>} onYardim={yardim.ac} />
       <main className="sayfa">
-        <div className="hafta-gezgini yazdirma">
+        <div className="hafta-gezgini hafta-gezgini--ikili yazdirma">
           <button type="button" className="dugme dugme--ikincil dugme--kucuk" onClick={() => setPazartesi(gunEkle(pazartesi, -7))}>
-            <ChevronLeft aria-hidden /> Önceki
+            <ChevronLeft aria-hidden /> Önceki hafta
           </button>
-          <div className="hafta-gezgini__metin" aria-live="polite">
-            {haftaYazisi(pazartesi)}
-            {!buHafta && (
-              <button type="button" className="dugme dugme--sade dugme--kucuk" style={{ display: 'flex', margin: '0.25rem auto 0' }} onClick={() => setPazartesi(haftaBasi(bugunT))}>
-                Bu haftaya dön
-              </button>
-            )}
-          </div>
           <button type="button" className="dugme dugme--ikincil dugme--kucuk" onClick={() => setPazartesi(gunEkle(pazartesi, 7))}>
-            Sonraki <ChevronRight aria-hidden />
+            Sonraki hafta <ChevronRight aria-hidden />
           </button>
         </div>
+        {!buHafta && (
+          <button type="button" className="dugme dugme--sade dugme--kucuk dugme--tam yazdirma" style={{ marginTop: '0.5rem' }} onClick={() => setPazartesi(buPazartesi)}>
+            Bu haftaya dön
+          </button>
+        )}
 
-        <h2 className="yalniz-yazdir">Haftalık ders programı: {haftaYazisi(pazartesi)}</h2>
-
-        <div className="ozet">
-          <div className="ozet__kutu">
-            <div className="ozet__deger">{gercek.filter((o) => o.tur === 'ders').length} ders</div>
-            <div className="ozet__etiket">toplam {toplamSaatYazi(dersDk)}</div>
-          </div>
-          <div className="ozet__kutu">
-            <div className="ozet__deger">{koclukSayisi}</div>
-            <div className="ozet__etiket">koçluk görüşmesi</div>
-          </div>
-        </div>
+        <p className="hafta-ozeti">
+          <strong>{dersSayisi} ders</strong>, toplam {toplamSaatYazi(dersDk)}
+          {koclukSayisi > 0 && <> ve <strong>{koclukSayisi} koçluk</strong></>}
+        </p>
 
         {tatiller.map((t) => (
           <div key={t.id} className="uyari uyari--mavi">
@@ -81,6 +73,57 @@ export function Hafta() {
           </div>
         ))}
 
+        {olaylar.length > 0 && <p className="ipucu yazdirma" style={{ marginTop: '0.5rem' }}>İptal / erteleme için derse dokunun.</p>}
+
+        <div className="hafta">
+          {Array.from({ length: 7 }, (_, i) => {
+            const tarih = gunEkle(pazartesi, i);
+            const gunun = olaylar.filter((o) => o.tarih === tarih);
+            const bugunMu = tarih === bugunT;
+            return (
+              <section key={tarih} className={`hafta-gun ${bugunMu ? 'hafta-gun--bugun' : ''}`} aria-labelledby={`gun-${tarih}`}>
+                <div className="hafta-gun__ad">
+                  <h2 id={`gun-${tarih}`}>{GUN_ADLARI[haftaninGunu(tarih)]}</h2>
+                  <span className="hafta-gun__tarih">{kisaTarih(tarih, tarih)}</span>
+                  {bugunMu && <span className="siradaki-etiketi">Bugün</span>}
+                </div>
+                <div className="hafta-gun__dersler">
+                  {gunun.length === 0 && <p className="hafta-gun__bos">Ders yok</p>}
+                  {gunun.map((o) => {
+                    const ogrenci = ogr(o.ogrenciId);
+                    const telafiMi = !!o.kayit?.yerineGectigiDersId;
+                    const durumGoster = o.durum !== 'planli' || tarih < bugunT;
+                    return (
+                      <button key={o.anahtar} type="button" className={`hafta-ders ${iptalMi(o) ? 'hafta-ders--iptal' : ''}`} onClick={() => setSecili(o)}>
+                        <span className="serit" style={{ background: ogrenci?.renk ?? '#999' }} aria-hidden />
+                        <span className="hafta-ders__saat">
+                          {o.saat}
+                          <span className="hafta-ders__bitis">
+                            <span aria-hidden>–</span>
+                            <span className="gizli"> ile </span>
+                            {bitisSaati(o.saat, o.sureDk)}
+                          </span>
+                        </span>
+                        <span className="satir__govde">
+                          <span className="hafta-ders__ad">{ogrenci?.ad}</span>
+                          {(o.tur === 'kocluk' || telafiMi || durumGoster) && (
+                            <span className="hafta-ders__rozetler">
+                              {o.tur === 'kocluk' && <span className="rozet rozet--mavi">Koçluk</span>}
+                              {telafiMi && <span className="rozet rozet--turuncu">Telafi</span>}
+                              {/* Tablo kısa kalsın: "Yapıldı sayıldı" ayrımı dersin penceresinde yazar */}
+                              {durumGoster && <DurumRozeti olay={{ ...o, otomatik: false }} />}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+
         {telafiSayisi > 0 && (
           <button type="button" className="uyari uyari--sari yazdirma" onClick={() => git('/telafi')}>
             <RotateCcw aria-hidden />
@@ -91,67 +134,10 @@ export function Hafta() {
           </button>
         )}
 
-        {Array.from({ length: 7 }, (_, i) => {
-          const tarih = gunEkle(pazartesi, i);
-          const gunun = olaylar.filter((o) => o.tarih === tarih);
-          const bugunMu = tarih === bugunT;
-          return (
-            <section key={tarih} aria-labelledby={`gun-${tarih}`}>
-              <div className={`gun-basligi ${bugunMu ? 'gun-basligi--bugun' : ''}`}>
-                <h2 id={`gun-${tarih}`}>
-                  {GUN_ADLARI[haftaninGunu(tarih)]}
-                  {bugunMu && <span className="gizli"> (bugün)</span>}
-                </h2>
-                <span className="ipucu">
-                  {bugunMu ? 'Bugün · ' : ''}
-                  {kisaTarih(tarih, bugunT)}
-                </span>
-              </div>
-              {gunun.length === 0 ? (
-                <p className="ipucu" style={{ padding: '0.625rem 0.25rem' }}>
-                  Ders yok
-                </p>
-              ) : (
-                gunun.map((o) => {
-                  const ogrenci = ogr(o.ogrenciId);
-                  const iptal = iptalMi(o);
-                  return (
-                    <button key={o.anahtar} type="button" className="hafta-ders" onClick={() => setSecili(o)}>
-                      <span className="serit" style={{ background: ogrenci?.renk ?? '#999' }} aria-hidden />
-                      <span className="hafta-ders__saat" style={{ textDecoration: iptal ? 'line-through' : undefined }}>
-                        {o.saat}
-                      </span>
-                      <span className="satir__govde">
-                        <span className="satir__ad" style={{ display: 'block', textDecoration: iptal ? 'line-through' : undefined }}>
-                          {ogrenci?.ad}
-                        </span>
-                        <span className="satir__alt" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem 0.5rem', alignItems: 'center' }}>
-                          <span>
-                            {o.saat}–{bitisSaati(o.saat, o.sureDk)} · {sureYazi(o.sureDk)}
-                          </span>
-                          {o.tur === 'kocluk' && <span className="rozet rozet--mavi">Koçluk</span>}
-                          {o.kayit?.yerineGectigiDersId && <span className="rozet rozet--turuncu">Telafi</span>}
-                          {(o.durum !== 'planli' || tarih < bugunT) && <DurumRozeti olay={o} />}
-                        </span>
-                      </span>
-                      <ChevronRight aria-hidden className="ok yazdirma" />
-                    </button>
-                  );
-                })
-              )}
-              <button
-                type="button"
-                className="dugme dugme--sade dugme--kucuk yazdirma"
-                style={{ marginTop: '0.375rem' }}
-                onClick={() => setEkDers({ tarih })}
-              >
-                <CalendarPlus aria-hidden /> {GUN_ADLARI[haftaninGunu(tarih)]} için ek ders
-              </button>
-            </section>
-          );
-        })}
-
-        <div className="dugme-yigini yazdirma" style={{ marginTop: '2rem' }}>
+        <div className="dugme-yigini yazdirma" style={{ marginTop: '1.5rem' }}>
+          <button type="button" className="dugme dugme--ikincil dugme--tam" onClick={() => setEkDers(true)}>
+            <CalendarPlus aria-hidden /> Ek ders ekle
+          </button>
           <button type="button" className="dugme dugme--ikincil dugme--tam" onClick={() => git('/bos-saatler')}>
             <Clock aria-hidden /> Boş saatlerim
           </button>
@@ -167,7 +153,7 @@ export function Hafta() {
         </div>
       </main>
       <DersPenceresi olay={secili} onKapat={() => setSecili(null)} />
-      <EkDersPenceresi acik={!!ekDers} tarih={ekDers?.tarih} onKapat={() => setEkDers(null)} />
+      <EkDersPenceresi acik={ekDers} tarih={buHafta ? bugunT : pazartesi} onKapat={() => setEkDers(false)} />
       {yardim.pencere}
     </>
   );
