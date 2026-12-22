@@ -339,8 +339,12 @@ export const islemler = {
 
   // ----- Program -----
 
-  programSatiriEkle(s: Omit<ProgramSatiri, 'id'>) {
-    d()('Ders saati eklendi', (v) => ({ ...v, program: [...v.program, { ...s, id: yeniId('p') }] }));
+  /** Bir ya da birkaç günün ders saatini tek işlemde ekler ("Geri al" hepsini geri alır) */
+  programSatirlariEkle(satirlar: Omit<ProgramSatiri, 'id'>[]) {
+    d()(satirlar.length > 1 ? `${satirlar.length} ders saati eklendi` : 'Ders saati eklendi', (v) => ({
+      ...v,
+      program: [...v.program, ...satirlar.map((s) => ({ ...s, id: yeniId('p') }))],
+    }));
   },
 
   /**

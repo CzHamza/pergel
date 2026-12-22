@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CalendarClock, Check, Trash2 } from 'lucide-react';
 import { Pencere } from './Pencere';
-import { SaatSecici, Secimler, SureSecici, TarihAlani } from './Alanlar';
+import { GUN_SECENEKLERI, GunlerSecici, SaatSecici, Secimler, SureSecici, TarihAlani } from './Alanlar';
 import { onayIste } from './Onay';
 import { islemler, useDepo } from '../store/depo';
 import { programCakismasi } from '../domain/program';
@@ -13,7 +13,8 @@ export function ProgramSatiriPenceresi({ ogrenci, satir, onKapat }: { ogrenci: O
   const veri = useDepo((s) => s.veri);
   const yeni = satir === 'yeni';
   const mevcut = satir && satir !== 'yeni' ? satir : null;
-  const [gun, setGun] = useState<Gun | null>(null);
+  // Yeni eklerken birden fazla gün olabilir; değiştirirken hep tek gün
+  const [gunler, setGunler] = useState<Gun[]>([]);
   const [saat, setSaat] = useState('');
   const [sure, setSure] = useState(90);
   const [tur, setTur] = useState<DersTuru>('ders');
@@ -22,7 +23,7 @@ export function ProgramSatiriPenceresi({ ogrenci, satir, onKapat }: { ogrenci: O
 
   useEffect(() => {
     if (!satir) return;
-    setGun(mevcut?.gun ?? null);
+    setGunler(mevcut ? [mevcut.gun] : []);
     setSaat(mevcut?.saat ?? '');
     setSure(mevcut?.sureDk ?? 90);
     setTur(mevcut?.tur ?? 'ders');
@@ -30,14 +31,14 @@ export function ProgramSatiriPenceresi({ ogrenci, satir, onKapat }: { ogrenci: O
     setHata(null);
   }, [satir]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const cakisma = gun && saat ? programCakismasi(veri, gun, saat, sure, gecerlilik, mevcut?.id) : [];
-  const degisti = !mevcut || mevcut.gun !== gun || mevcut.saat !== saat || mevcut.sureDk !== sure || mevcut.tur !== tur;
+  const cakisma = saat ? gunler.flatMap((gun) => programCakismasi(veri, gun, saat, sure, gecerlilik, mevcut?.id).map((c) => ({ ...c, gun }))) : [];
+  const degisti = !mevcut || mevcut.gun !== gunler[0] || mevcut.saat !== saat || mevcut.sureDk !== sure || mevcut.tur !== tur;
 
   const kaydet = () => {
-    if (!gun) return setHata('Günü seçin');
+    if (!gunler.length) return setHata('Günü seçin');
     if (!saat) return setHata('Saati seçin');
-    if (mevcut) islemler.programSatiriDegistir(mevcut.id, { gun, saat, sureDk: sure, tur }, gecerlilik);
-    else islemler.programSatiriEkle({ ogrenciId: ogrenci.id, gun, saat, sureDk: sure, tur, baslangic: gecerlilik });
+    if (mevcut) islemler.programSatiriDegistir(mevcut.id, { gun: gunler[0], saat, sureDk: sure, tur }, gecerlilik);
+    else islemler.programSatirlariEkle(gunler.map((gun) => ({ ogrenciId: ogrenci.id, gun, saat, sureDk: sure, tur, baslangic: gecerlilik })));
     onKapat();
   };
 
@@ -49,13 +50,11 @@ export function ProgramSatiriPenceresi({ ogrenci, satir, onKapat }: { ogrenci: O
             Şu an: her {GUN_ADLARI[mevcut.gun]} {mevcut.saat}, {sureYazi(mevcut.sureDk)}
           </p>
         )}
-        <Secimler
-          etiket="Hangi gün?"
-          secenekler={([1, 2, 3, 4, 5, 6, 7] as Gun[]).map((g) => ({ deger: g, etiket: GUN_ADLARI[g] }))}
-          deger={gun}
-          onDegis={(g) => { setGun(g); setHata(null); }}
-          sutun="ikili"
-        />
+        {mevcut ? (
+          <Secimler etiket="Hangi gün?" secenekler={GUN_SECENEKLERI} deger={gunler[0] ?? null} onDegis={(g) => { setGunler([g]); setHata(null); }} sutun="ikili" />
+        ) : (
+          <GunlerSecici deger={gunler} onDegis={(g) => { setGunler(g); setHata(null); }} />
+        )}
         <SaatSecici etiket="Saat kaçta?" deger={saat} onDegis={(s) => { setSaat(s); setHata(null); }} />
         <SureSecici deger={sure} onDegis={setSure} />
         {ogrenci.kocluk?.aktif && (
@@ -77,13 +76,13 @@ export function ProgramSatiriPenceresi({ ogrenci, satir, onKapat }: { ogrenci: O
             <CalendarClock aria-hidden />
             <span>
               <span className="uyari__baslik">Bu saatte başka dersiniz var</span>
-              {cakisma.map((c) => `${veri.ogrenciler.find((o) => o.id === c.ogrenciId)?.ad} (${c.saat})`).join(', ')}
+              {cakisma.map((c) => `${veri.ogrenciler.find((o) => o.id === c.ogrenciId)?.ad} (${GUN_ADLARI[c.gun]} ${c.saat})`).join(', ')}
             </span>
           </div>
         )}
         {hata && <p className="alan__hata" role="alert">{hata}</p>}
         <button type="button" className="dugme dugme--ana dugme--tam" onClick={kaydet} disabled={!degisti && !!mevcut}>
-          <Check aria-hidden /> {yeni ? 'Ders saatini ekle' : 'Değişikliği kaydet'}
+          <Check aria-hidden /> {yeni ? (gunler.length > 1 ? `${gunler.length} ders saatini ekle` : 'Ders saatini ekle') : 'Değişikliği kaydet'}
         </button>
         {mevcut && (
           <button
