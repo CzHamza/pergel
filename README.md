@@ -8,6 +8,8 @@ Uygulama telefonda çalışan bir web uygulamasıdır (PWA): bir bağlantıyla a
 
 **Canlı adres:** https://czhamza.github.io/pergel/ (Android'de Chrome ile açıp **Ana ekrana ekle**'ye dokunmak yeterli.)
 
+**Android uygulaması:** aynı uygulama, derslerden önce bildirim göndererek. Kurulum ve bilgilerin taşınması: [docs/android-kurulum.md](docs/android-kurulum.md). Play Store'da yayınlama listesi: [docs/play-store.md](docs/play-store.md).
+
 **Annenize verilecek belge:** [docs/kullanim-kilavuzu.md](docs/kullanim-kilavuzu.md) (ekran görüntülü, sade dille).
 
 ---
@@ -29,6 +31,11 @@ Uygulama telefonda çalışan bir web uygulamasıdır (PWA): bir bağlantıyla a
 - Tek seferlik ek ders, telafi dersi, **Boş saatlerim** listesi (WhatsApp ile gönderilebilir).
 - **Tatil / izin**: bir tarih aralığındaki bütün dersleri tek seferde "tatil" yapar.
 - Telefonun takvimine ekleme (Google Takvim bağlantısı ya da .ics dosyası, dersten 30 dk önce hatırlatma).
+
+**Hatırlatmalar (yalnızca Android uygulaması)**
+- Her dersten önce bildirim (15, 30, 45 dakika ya da 1 saat; kapatılabilir). Ders bitince **Ders yapıldı mı?** sorusu; bildirimin üstünde **Yapıldı** ve **İptal / ertele** düğmeleri.
+- Ders iptal edilince, ertelenince, saati değişince, tatil eklenince ya da öğrenci ayrılınca hatırlatmalar kendiliğinden güncellenir.
+- Bildirimler telefonun içinde kurulur; internet ya da sunucu kullanılmaz. Uygulamanın internet izni yoktur.
 
 **Ödemeler**
 - Dört ücret tipi: saatlik, ders başı, aylık sabit (başlangıç gününde her ay), paket (ör. 4 ders peşin). Koçluk için ayrı aylık ücret.
@@ -91,6 +98,22 @@ Tarayıcıda `http://localhost:5173` açılır. Aynı Wi-Fi'deki telefondan dene
 
 > Not: "Ana ekrana ekle" ve internetsiz çalışma yalnızca **https** adresinde (yayınlandıktan sonra) tam çalışır.
 
+## Android uygulaması
+
+Uygulama [Capacitor](https://capacitorjs.com) ile paketlenir: `src/` içindeki aynı kod `--mode android` ile derlenip `android/` projesine konur. Yalnızca telefonda olan kısımlar (bildirim, dosya paylaşma, yazdırma) `src/lib/android.ts` içindedir ve internet sitesine hiç girmez.
+
+Gerekenler: Node.js 24 ya da üstü ve Android Studio. Deneme APK'sı (`cikti/pergel-deneme.apk`):
+
+```powershell
+npm run android:apk
+```
+
+Android bölümlerinin görünüşünü tarayıcıda denemek için (bildirim gelmez):
+
+```powershell
+npx vite --mode android --port 5174
+```
+
 ## Yayın
 
 Uygulama GitHub Pages'te yayında: https://czhamza.github.io/pergel/
@@ -111,7 +134,8 @@ Adres herkese açık olsa bile kimse annenizin bilgilerini göremez: bilgiler su
 npm test
 ```
 
-77 birim testi:
+124 birim testi:
+- Hatırlatmalar (`src/domain/hatirlatma.test.ts`, `src/lib/hatirlatici.test.ts`): hangi ders için ne zaman bildirim kurulacağı; iptal, erteleme, tatil, ayrılan öğrenci ve saat değişikliği; izin kapalıyken davranış; yalnızca değişenlerin yeniden kurulması.
 - Tarih, para, telefon, Türkçe ekler, mesajlar, program/çakışma/boş saat, ücret tipleri (saatlik, ders başı, aylık, paket, koçluk, erteleme), aylık rapor, net hesabı, örnek veri.
 - Ücretin zamana yayılan kuralları için 16 geri dönüş testi (`src/domain/donemler.test.ts`): ders saati bugünden değişince o günün dersi kaybolmuyor, ertelenen ders yeni düzenli dersle çakışınca iki kez sayılmıyor, zam eski dersleri etkilemiyor, koçluk kapatılınca geçmiş ücretler kalıyor, sonradan açılan koçluk geriye dönük işlemiyor, ayrılıp dönen öğrenciye aradaki aylar yazılmıyor, paket tarihi kaymıyor.
 - Kod incelemesinde bulunan hatalar için geri dönüş testleri (`src/domain/kurallar.test.ts`, `src/store/depo.test.ts`): tutar okuma, mesajların gün adı, takvim dosyası, boş saatler, telafi listesi, başlangıç günü düzeltme, geri dönen öğrenci, geri alma, bozuk veri.
@@ -120,13 +144,16 @@ npm test
 npm run e2e
 ```
 
-16 uçtan uca test (telefon boyutunda, bilgisayardaki Edge ile; Chrome için `$env:KANAL='chrome'; npm run e2e`):
+30 uçtan uca test (telefon boyutunda, bilgisayardaki Edge ile; Chrome için `$env:KANAL='chrome'; npm run e2e`):
 - İlk açılış → ilk öğrenci sihirbazı → öğrenci sayfası → sayfa yenilenince bilgiler duruyor
 - Telefonun geri tuşu açık pencereyi kapatıyor, yarım kalan formu silmiyor ve pencereler kapandıktan sonra boşa gitmiyor
 - Ödeme düzeltme/silme, bütün bilgileri silmekten vazgeçme, AYT denemesi kaydetme
 - Ders yapıldı / geri al, ders iptali (iki adımlı soru) → telafi listesi, ödeme alma → borç listesi
 - 24 sayfa ve açık pencere için **axe WCAG 2.1 AA denetimi: 0 hata**
 - "Çok büyük" yazı boyutunda hiçbir sayfa yana taşmıyor
+- Android'e özgü bölümler (`e2e/android.spec.ts`): ilk açılışta yedek yükleme, hatırlatma kartı ve ayarları; internet sitesinde bu bölümlerin görünmemesi
+
+Bildirimin telefona gelmesi, yeniden başlatma, paylaşma ve geri tuşu tarayıcıda denenemez; Android 16 emülatöründe elle denendi.
 
 Kılavuz ekran görüntülerini yeniden üretmek için:
 
@@ -150,20 +177,22 @@ src/
     donemler.ts    Ücret geçmişi, koçluk dönemleri, ara verme, ders saati ve başlangıç günü değişikliği
     dersNotu.ts    Ders hafızası: konu, ödev, geçen ders
     gelisim.ts     Aylık gelişim raporu, tekrar eden yanlış konular
+    hatirlatma.ts  Hangi ders için ne zaman bildirim gelecek
     odeme.ts       Ödeme yöntemleri, tutar denetimi
     ogrenci.ts     Sınıf yazısı, mesajın gideceği numara
     mesajlar.ts    WhatsApp mesaj şablonları
     konular.ts     Konu listeleri (data/konular.json)
   store/       Depolama (zustand + localStorage), geri al, otomatik yedek, sürüm göçü, örnek veri
-  lib/         Tarih, para, telefon, Türkçe ekler, yönlendirme, paylaşma, takvim, kurulum
+  lib/         Tarih, para, telefon, Türkçe ekler, yönlendirme, paylaşma, takvim, kurulum, Android köprüsü
   components/  Ortak parçalar (pencere, onay, form alanları, grafikler, yardım)
   screens/     Sayfalar
 e2e/           Uçtan uca testler ve ekran görüntüsü üretici
-docs/          Kullanım kılavuzu, tasarım planı, araştırma raporları, ekran görüntüleri
-scripts/       Simge üretici
+android/       Android projesi (Capacitor); src/ değişince npm run android:apk ile güncellenir
+docs/          Kullanım kılavuzu, Android kurulumu, Play Store listesi, tasarım planı, araştırma raporları, ekran görüntüleri
+scripts/       Simge ve APK üretici
 ```
 
-Teknik: React 19, TypeScript, Vite, vite-plugin-pwa (Workbox), zustand, lucide-react, Vitest, Playwright + axe-core.
+Teknik: React 19, TypeScript, Vite, vite-plugin-pwa (Workbox), Capacitor, zustand, lucide-react, Vitest, Playwright + axe-core.
 
 ## Nasıl yapıldı?
 
@@ -176,4 +205,6 @@ Teknik: React 19, TypeScript, Vite, vite-plugin-pwa (Workbox), zustand, lucide-r
 
 - Veriler tek telefonda; iki cihaz arasında eşitleme yok (yedek dosyasıyla taşınabilir).
 - iPhone'da Safari, 7 gün boyunca açılmayan sitelerin verisini silebilir. Ana ekrana eklenmiş uygulamada bu kural uygulanmaz; bu yüzden iPhone'da ana ekrana eklemek şart. Yine de düzenli yedek önerilir.
-- Bildirim (push) gönderilmiyor; hatırlatma için telefon takvimine ekleme kullanılıyor.
+- İnternet sitesi (PWA) bildirim göndermez; orada hatırlatma için telefon takvimine ekleme kullanılır. Bildirim yalnızca Android uygulamasındadır.
+- Android uygulaması ile internet sitesi birbirinin bilgilerini görmez; yedek dosyasıyla taşınır.
+- Bazı telefonların pil tasarrufu bildirimleri geciktirebilir ya da engelleyebilir; uygulama fark edince uyarır, Ayarlar'da ne yapılacağı yazar.

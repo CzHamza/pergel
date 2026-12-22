@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- scripts/simgeler.mjs içindeki simgenin aynısı: kareli defter, fosforlu kalem, yeşil tik -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <group android:pivotX="256" android:pivotY="256" android:scaleX="0.85" android:scaleY="0.85">
+        <path android:fillColor="#FBFCFE" android:pathData="M156,104H356a20,20 0,0 1,20 20V388a20,20 0,0 1,-20 20H156a20,20 0,0 1,-20 -20V124a20,20 0,0 1,20 -20Z" />
+        <group>
+            <clip-path android:pathData="M156,104H356a20,20 0,0 1,20 20V388a20,20 0,0 1,-20 20H156a20,20 0,0 1,-20 -20V124a20,20 0,0 1,20 -20Z" />
+            <path android:strokeColor="#DCE5F1" android:strokeWidth="2.5" android:pathData="M136,128H376M136,152H376M136,176H376M136,200H376M136,224H376M136,248H376M136,272H376M136,296H376M136,320H376M136,344H376M136,368H376M136,392H376M152,104V408M176,104V408M200,104V408M224,104V408M248,104V408M272,104V408M296,104V408M320,104V408M344,104V408M368,104V408" />
+            <path android:fillColor="#FFE066" android:pathData="M182,232H376V296H182Z" />
+            <path android:strokeColor="#B3261E" android:strokeWidth="4" android:pathData="M182,104V408" />
+        </group>
+        <path android:strokeColor="#1C7A36" android:strokeWidth="32" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M206,262L248,304L334,196" />
+    </group>
+</vector>

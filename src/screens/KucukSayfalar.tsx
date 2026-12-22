@@ -15,6 +15,7 @@ import { useSimdi } from '../lib/useSimdi';
 import { dosyaPaylas, whatsappMetinPaylas } from '../lib/paylas';
 import { googleTakvimLinki, programIcs } from '../lib/takvim';
 import { iphoneMu } from '../lib/kurulum';
+import { ANDROID } from '../lib/yerel';
 
 // ---------- Telefon takvimine ekle ----------
 
@@ -45,7 +46,9 @@ export function TakvimeEkle() {
       <Baslik baslik="Telefon takvimine ekle" geriYolu="/ayarlar" />
       <main className="sayfa">
         <p style={{ marginTop: '1rem' }}>
-          Dersleriniz telefonunuzun takvimine eklenirse, takvim her dersten önce size hatırlatır. Bunu her ders saati için bir kere yapmanız yeterli.
+          {ANDROID
+            ? 'Pergel derslerden önce zaten haber verir. Derslerinizi telefonun takviminde de görmek isterseniz buradan ekleyin. Bunu her ders saati için bir kere yapmanız yeterli.'
+            : 'Dersleriniz telefonunuzun takvimine eklenirse, takvim her dersten önce size hatırlatır. Bunu her ders saati için bir kere yapmanız yeterli.'}
         </p>
         {satirlar.length === 0 ? (
           <p className="ipucu" style={{ marginTop: '1rem' }}>Henüz haftalık ders saati yok.</p>
@@ -90,7 +93,7 @@ export function TakvimeEkle() {
             <hr className="ayrac" />
             <p className="ipucu">Samsung Takvim ya da başka bir takvim kullanıyorsanız hepsini tek dosyayla ekleyebilirsiniz:</p>
             <button type="button" className="dugme dugme--sade dugme--tam" style={{ marginTop: '0.5rem' }} onClick={icsPaylas}>
-              <Download aria-hidden /> Takvim dosyası olarak indir
+              {ANDROID ? <><CalendarPlus aria-hidden /> Bütün dersleri takvime ekle</> : <><Download aria-hidden /> Takvim dosyası olarak indir</>}
             </button>
           </>
         )}
@@ -354,7 +357,13 @@ const SSS: { s: string; c: string }[] = [
   { s: 'Telefonum bozulursa ya da değişirse bilgilerim ne olur?', c: 'Bilgiler yalnızca bu telefonda durur. Bu yüzden Ayarlar sayfasından ara sıra "Yedek al ve gönder" ile yedeği kendinize WhatsApp ya da e-posta ile gönderin. Yeni telefonda "Yedekten geri yükle" ile her şey geri gelir.' },
   { s: 'İnternet olmadan çalışır mı?', c: 'Evet. Ders, ödeme ve koçluk kayıtları internetsiz çalışır. Yalnızca WhatsApp mesajı ve Google Takvim için internet gerekir.' },
   { s: 'Yazılar küçük geliyor.', c: 'Ayarlar sayfasında "Yazı boyutu" bölümünden "Büyük" ya da "Çok büyük"ü seçin.' },
-  { s: 'Derslerimi telefonun takvimine ekleyebilir miyim?', c: 'Evet. Ayarlar → "Derslerimi telefon takvimine ekle". Takvim her dersten önce size hatırlatma gösterir.' },
+  ...(ANDROID
+    ? [
+        { s: 'Ders hatırlatmalarını nasıl açar ya da kapatırım?', c: 'Ayarlar sayfasında "Ders hatırlatmaları" bölümünden. Dersten ne kadar önce haber verileceğini de orada seçersiniz. İptal ettiğiniz ya da tatile denk gelen dersler için hatırlatma gelmez.' },
+        { s: 'Hatırlatma gelmiyor.', c: 'Ayarlar sayfasında "Ders hatırlatmaları" bölümünü açın. İzin eksikse orada "İzin ver" düğmesi çıkar. İzinler tamamsa "Hatırlatma gelmiyor mu?" düğmesine dokunun, orada yazanları sırayla yapın.' },
+        { s: 'Derslerimi telefonun takvimine ekleyebilir miyim?', c: 'Evet. Ayarlar → "Derslerimi telefon takvimine ekle".' },
+      ]
+    : [{ s: 'Derslerimi telefonun takvimine ekleyebilir miyim?', c: 'Evet. Ayarlar → "Derslerimi telefon takvimine ekle". Takvim her dersten önce size hatırlatma gösterir.' }]),
   { s: 'Deneme neti nasıl hesaplanıyor?', c: 'Her test için doğru sayısından yanlış sayısının dörtte biri çıkarılır (4 yanlış 1 doğruyu götürür). Boş bırakılan sorular neti etkilemez.' },
 ];
 

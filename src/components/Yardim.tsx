@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Pencere } from './Pencere';
 import { git } from '../lib/rota';
+import { ANDROID } from '../lib/yerel';
 
 export type YardimKonusu = 'bugun' | 'hafta' | 'ogrenciler' | 'ogrenci' | 'odemeler' | 'kocluk' | 'ayarlar' | 'yeniOgrenci';
 
@@ -80,9 +81,12 @@ const ICERIK: Record<YardimKonusu, { baslik: string; maddeler: ReactNode[] }> = 
   ayarlar: {
     baslik: 'Ayarlar',
     maddeler: [
+      ...(ANDROID ? [<><strong>Ders hatırlatmaları</strong> bölümünde her dersten ne kadar önce haber verileceğini seçersiniz. İstemezseniz kapatabilirsiniz.</>] : []),
       <><strong>Yazı boyutu</strong> ile bütün yazıları büyütebilirsiniz.</>,
       <><strong>Yedek al</strong> bütün bilgilerinizi tek bir dosyaya koyar. Bu dosyayı kendinize WhatsApp ile ya da e-postayla gönderin. Telefonunuz kaybolursa bu dosyayla her şeyi geri yüklersiniz.</>,
-      <><strong>Telefon takvimine ekle</strong> derslerinizi telefonunuzun takvimine ekler; takvim her dersten önce size hatırlatır.</>,
+      ANDROID
+        ? <><strong>Derslerimi telefon takvimine ekle</strong> derslerinizi telefonunuzun takviminde de gösterir.</>
+        : <><strong>Telefon takvimine ekle</strong> derslerinizi telefonunuzun takvimine ekler; takvim her dersten önce size hatırlatır.</>,
     ],
   },
 };

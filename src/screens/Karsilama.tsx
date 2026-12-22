@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { CalendarCheck, HandCoins, MessageCircle, Target } from 'lucide-react';
 import { MetinAlani } from '../components/Alanlar';
 import { AnaEkranaEkle } from '../components/AnaEkranaEkle';
+import { YedektenYukle } from '../components/YedektenYukle';
 import { islemler } from '../store/depo';
 import { ornekVeri } from '../store/ornekVeri';
 import { bugun } from '../lib/tarih';
 import { git } from '../lib/rota';
 import { kuruluMu, telefonMu } from '../lib/kurulum';
 import { UYGULAMA_ADI } from '../lib/uygulama';
+import { ANDROID } from '../lib/yerel';
 
 /** İlk açılış: tek ekran, tek ana düğme */
 export function Karsilama() {
@@ -25,6 +27,21 @@ export function Karsilama() {
         <h1 style={{ fontSize: '2.25rem' }}>{UYGULAMA_ADI}</h1>
         <p className="baslik__alt" style={{ fontWeight: 700 }}>Öğrencileriniz, dersleriniz ve ödemeleriniz tek yerde</p>
       </div>
+
+      {ANDROID && (
+        <section className="bolum">
+          <h2 style={{ marginBottom: '0.5rem' }}>{UYGULAMA_ADI}'i daha önce kullandınız mı?</h2>
+          <p>Öğrencileriniz buraya kendiliğinden gelmez. Şöyle taşıyın:</p>
+          <ol style={{ margin: '0.5rem 0 0.75rem', paddingLeft: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
+            <li>Eski {UYGULAMA_ADI}'i açın, <strong>Ayarlar</strong>'da <strong>Yedek al ve gönder</strong>'e dokunun.</li>
+            <li>Açılan listede <strong>{UYGULAMA_ADI}</strong> simgesine dokunun. Altında <strong>Yedeği yükle</strong> yazar. Görmezseniz listeyi yukarı kaydırın.</li>
+          </ol>
+          <p className="ipucu" style={{ marginBottom: '0.5rem' }}>Yedek dosyanız zaten telefondaysa buradan da seçebilirsiniz:</p>
+          <div className="dugme-yigini">
+            <YedektenYukle />
+          </div>
+        </section>
+      )}
 
       <ul style={{ listStyle: 'none', padding: 0, margin: '1.5rem 0 0', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         {[

@@ -12,6 +12,8 @@ Bu uygulama özel ders defterinizin telefondaki hâlidir. Öğrencilerinizi, der
 
 ## 1. Telefona kurmak (bir kere yapılır)
 
+Telefonunuza **Android uygulaması** kurulduysa bu bölümü atlayın.
+
 Uygulamayı ana ekrana eklerseniz diğer uygulamalar gibi tek dokunuşla açılır.
 
 1. Size gönderilen bağlantıyı (**czhamza.github.io/pergel**) **Chrome** ile açın.
@@ -85,6 +87,18 @@ Dersten sonra öğrencinin adına, sonra **Konu ve ödev yaz**'a dokunun:
 Bir sonraki derste **Bugün** sayfasında geçen dersin konusu ve ödevi görünür. **Ödevini yapmış mı?** sorusuna **Evet**, **Yarım** ya da **Hayır** deyin.
 
 <img src="ekran/22-konu-sec.png" alt="Listeden konu seçme" width="280">
+
+### Ders hatırlatmaları (Android uygulaması)
+
+Uygulama her dersten **30 dakika önce** telefonunuza bildirim gönderir. Ders bitince de "Ders yapıldı mı?" diye sorar:
+
+- **Yapıldı**'ya dokunursanız ders işaretlenir.
+- **İptal / ertele**'ye dokunursanız uygulama açılır ve nedenini sorar.
+- Hiçbir şeye dokunmazsanız ders yine "yapıldı" sayılır.
+
+İptal ettiğiniz ya da tatile denk gelen dersler için bildirim gelmez.
+
+Süreyi değiştirmek ya da bildirimleri kapatmak için: **Ayarlar** → **Ders hatırlatmaları**. Bildirim gelmiyorsa aynı yerde **Hatırlatma gelmiyor mu?** düğmesine dokunun.
 
 ### Haftalık programınız
 
@@ -194,5 +208,7 @@ Uygulama ayrıca her gün telefonun içinde kendiliğinden yedek alır (son 7 g�
 **İnternet yokken çalışır mı?** Evet. Sadece WhatsApp mesajı için internet gerekir.
 
 **Derslerimi telefonun takvimine ekleyebilir miyim?** Evet: Ayarlar → **Derslerimi telefon takvimine ekle**. Takvim her dersten önce hatırlatır.
+
+**Bildirim gelmiyor.** Ayarlar → **Ders hatırlatmaları** → **Hatırlatma gelmiyor mu?** Orada yazanları sırayla yapın. (Bildirim yalnızca Android uygulamasında vardır.)
 
 **Takıldım, ne yapayım?** Her sayfanın sağ üstünde **Yardım** düğmesi var. Ayrıca **Yardım** sayfasında soruların cevapları yazılı.

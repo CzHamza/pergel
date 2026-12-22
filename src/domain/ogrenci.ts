@@ -21,3 +21,6 @@ export function iletisim(o: Ogrenci): Iletisim | null {
   if (o.telefon && waNumarasi(o.telefon)) return { telefon: o.telefon, kime: 'ogrenci', kimeYazi: 'Öğrenciye' };
   return null;
 }
+
+/** "Örneklerle dene" ile gelen uydurma öğrenci mi? */
+export const ornekMi = (ogrenciId: string) => ogrenciId.startsWith('ornek-');

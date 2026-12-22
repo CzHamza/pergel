@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Pergel</string>
+    <string name="yedek_ac">Yedeği yükle</string>
+    <string name="package_name">io.github.czhamza.pergel</string>
+    <string name="custom_url_scheme">io.github.czhamza.pergel</string>
+</resources>
