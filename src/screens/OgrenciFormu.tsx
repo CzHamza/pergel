@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarClock, Check, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { Baslik } from '../components/Iskelet';
-import { MetinAlani, SaatSecici, Secimler, SureSecici, TarihAlani, TutarAlani, Sayac, tutarHatasi, ilkHatayaGit } from '../components/Alanlar';
+import { GunlerSecici, MetinAlani, SaatSecici, Secimler, SureSecici, TarihAlani, TutarAlani, Sayac, tutarHatasi, ilkHatayaGit } from '../components/Alanlar';
 import { onayIste } from '../components/Onay';
 import { useYardim } from '../components/Yardim';
 import { islemler, useDepo } from '../store/depo';
@@ -27,8 +27,10 @@ interface YeniSaat {
 const saateGore = (a: YeniSaat, b: YeniSaat) => a.gun - b.gun || a.saat.localeCompare(b.saat);
 
 /** Aynı öğrencinin iki dersi üst üste binmesin: ikisi de ücretlenirdi */
-const cakisanSaat = (saatler: YeniSaat[], t: YeniSaat) =>
-  saatler.find((x) => x.gun === t.gun && dakikaya(x.saat) < dakikaya(t.saat) + t.sureDk && dakikaya(t.saat) < dakikaya(x.saat) + x.sureDk);
+const cakisanSaat = (saatler: YeniSaat[], yeniler: YeniSaat[]) =>
+  saatler.find((x) =>
+    yeniler.some((t) => x.gun === t.gun && dakikaya(x.saat) < dakikaya(t.saat) + t.sureDk && dakikaya(t.saat) < dakikaya(x.saat) + x.sureDk),
+  );
 
 const cakismaYazi = (x: YeniSaat) => `Bu öğrenciye ${GUN_ADLARI[x.gun]} ${x.saat} dersini zaten eklediniz`;
 
@@ -139,8 +141,8 @@ export function OgrenciFormu({ ogrenciId }: { ogrenciId?: string }) {
   );
   const [f, setF] = useState<Form>(ilk);
   const [adim, setAdim] = useState(0);
-  // Ders saatleri adımında seçilip henüz "Bu saati ekle"ye basılmamış saat
-  const taslakSaat = useRef<YeniSaat | null>(null);
+  // Ders saatleri adımında seçilip henüz "Bu saati ekle"ye basılmamış saatler (her gün için bir tane)
+  const taslakSaatler = useRef<YeniSaat[]>([]);
   const [hatalariGoster, setHatalariGoster] = useState(false);
   const degisti = JSON.stringify(f) !== JSON.stringify(ilk);
   const guncelle = <K extends keyof Form>(k: K, v: Form[K]) => setF((x) => ({ ...x, [k]: v }));
@@ -216,15 +218,15 @@ export function OgrenciFormu({ ogrenciId }: { ogrenciId?: string }) {
       ilkHatayaGit();
       return;
     }
-    const t = adim === SAATLER_ADIMI ? taslakSaat.current : null;
-    if (t) {
+    const t = adim === SAATLER_ADIMI ? taslakSaatler.current : [];
+    if (t.length) {
       const cakisan = cakisanSaat(f.saatler, t);
       if (cakisan) return useDepo.getState().bildir(cakismaYazi(cakisan), 'hata');
       // Gün ve saat seçilmiş ama eklenmemişse kaybolmasın: kendiliğinden ekle
-      guncelle('saatler', [...f.saatler, t].sort(saateGore));
+      guncelle('saatler', [...f.saatler, ...t].sort(saateGore));
     }
     setHatalariGoster(false);
-    taslakSaat.current = null;
+    taslakSaatler.current = [];
     setAdim((a) => Math.min(ADIMLAR.length - 1, a + 1));
     window.scrollTo({ top: 0 });
   };
@@ -416,7 +418,7 @@ export function OgrenciFormu({ ogrenciId }: { ogrenciId?: string }) {
             </>
           )}
           {adim === 2 && bolumler.kocluk}
-          {adim === SAATLER_ADIMI && <SaatlerAdimi saatler={f.saatler} setSaatler={(s) => guncelle('saatler', s)} koclukVar={!!f.koclukAktif} taslakBildir={(t) => (taslakSaat.current = t)} />}
+          {adim === SAATLER_ADIMI && <SaatlerAdimi saatler={f.saatler} setSaatler={(s) => guncelle('saatler', s)} koclukVar={!!f.koclukAktif} taslakBildir={(t) => (taslakSaatler.current = t)} />}
           {adim === 4 && bolumler.ucret}
           {adim === 5 && <Ozet f={f} />}
         </div>
@@ -455,30 +457,30 @@ function SaatlerAdimi({
   saatler: YeniSaat[];
   setSaatler: (s: YeniSaat[]) => void;
   koclukVar: boolean;
-  taslakBildir?: (t: YeniSaat | null) => void;
+  taslakBildir?: (t: YeniSaat[]) => void;
 }) {
   const veri = useDepo((s) => s.veri);
   const [ekleniyor, setEkleniyor] = useState(saatler.length === 0);
-  const [gun, setGun] = useState<Gun | null>(null);
+  const [gunler, setGunler] = useState<Gun[]>([]);
   const [saat, setSaat] = useState('');
   const [sure, setSure] = useState(90);
   const [tur, setTur] = useState<DersTuru>('ders');
   const [hata, setHata] = useState<string | null>(null);
 
-  const cakisma = gun && saat ? programCakismasi(veri, gun, saat, sure, bugun()) : [];
+  const cakisma = saat ? gunler.flatMap((gun) => programCakismasi(veri, gun, saat, sure, bugun()).map((c) => ({ ...c, gun }))) : [];
 
   useEffect(() => {
-    taslakBildir?.(ekleniyor && gun && saat ? { gun, saat, sureDk: sure, tur } : null);
-  }, [ekleniyor, gun, saat, sure, tur, taslakBildir]);
+    taslakBildir?.(ekleniyor && saat ? gunler.map((gun) => ({ gun, saat, sureDk: sure, tur })) : []);
+  }, [ekleniyor, gunler, saat, sure, tur, taslakBildir]);
 
   const ekle = () => {
-    if (!gun) return setHata('Günü seçin');
+    if (!gunler.length) return setHata('Günü seçin');
     if (!saat) return setHata('Saati seçin');
-    const yeni: YeniSaat = { gun, saat, sureDk: sure, tur };
-    const cakisan = cakisanSaat(saatler, yeni);
+    const yeniler: YeniSaat[] = gunler.map((gun) => ({ gun, saat, sureDk: sure, tur }));
+    const cakisan = cakisanSaat(saatler, yeniler);
     if (cakisan) return setHata(cakismaYazi(cakisan));
-    setSaatler([...saatler, yeni].sort(saateGore));
-    setGun(null);
+    setSaatler([...saatler, ...yeniler].sort(saateGore));
+    setGunler([]);
     setSaat('');
     setHata(null);
     setEkleniyor(false);
@@ -486,7 +488,7 @@ function SaatlerAdimi({
 
   return (
     <>
-      <p>Her hafta hangi gün ve saatte ders yapıyorsunuz? Bir kere girmeniz yeterli, her hafta kendiliğinden tekrar eder.</p>
+      <p>Her hafta hangi günler, saat kaçta ders yapıyorsunuz? Bir kere girmeniz yeterli, her hafta kendiliğinden tekrar eder.</p>
       {saatler.length > 0 && (
         <ul className="liste">
           {saatler.map((s, i) => (
@@ -509,13 +511,7 @@ function SaatlerAdimi({
       )}
       {ekleniyor ? (
         <div className="kutu form" style={{ marginTop: 0 }}>
-          <Secimler
-            etiket="Hangi gün?"
-            secenekler={([1, 2, 3, 4, 5, 6, 7] as Gun[]).map((g) => ({ deger: g, etiket: GUN_ADLARI[g] }))}
-            deger={gun}
-            onDegis={(g) => { setGun(g); setHata(null); }}
-            sutun="ikili"
-          />
+          <GunlerSecici deger={gunler} onDegis={(g) => { setGunler(g); setHata(null); }} />
           <SaatSecici etiket="Saat kaçta başlıyor?" deger={saat} onDegis={(s) => { setSaat(s); setHata(null); }} />
           <SureSecici deger={sure} onDegis={setSure} />
           {koclukVar && (
@@ -535,13 +531,13 @@ function SaatlerAdimi({
               <CalendarClock aria-hidden />
               <span>
                 <span className="uyari__baslik">Bu saatte başka dersiniz var</span>
-                {cakisma.map((c) => `${veri.ogrenciler.find((o) => o.id === c.ogrenciId)?.ad} (${c.saat}, ${sureYazi(c.sureDk)})`).join(', ')}
+                {cakisma.map((c) => `${veri.ogrenciler.find((o) => o.id === c.ogrenciId)?.ad} (${GUN_ADLARI[c.gun]} ${c.saat}, ${sureYazi(c.sureDk)})`).join(', ')}
               </span>
             </div>
           )}
           {hata && <p className="alan__hata" role="alert">{hata}</p>}
           <button type="button" className="dugme dugme--ana dugme--tam" onClick={ekle}>
-            <Check aria-hidden /> Bu saati ekle
+            <Check aria-hidden /> {gunler.length > 1 ? `${gunler.length} ders saatini ekle` : 'Bu saati ekle'}
           </button>
           {saatler.length > 0 && (
             <button type="button" className="dugme dugme--ikincil dugme--tam" onClick={() => setEkleniyor(false)}>

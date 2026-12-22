@@ -33,11 +33,13 @@ Bundan sonra uygulamayı her zaman ana ekrandaki **Pergel** simgesinden açın.
 1. Öğrencinin adı ve sınıfı
 2. Velinin adı ve telefonu (WhatsApp mesajları için)
 3. Koçluk yapıyor musunuz
-4. Hangi gün, saat kaçta, ne kadar süre ders yapıyorsunuz
+4. Hangi günler, saat kaçta, ne kadar süre ders yapıyorsunuz
 5. Ücreti nasıl alıyorsunuz: saatlik, ders başı, aylık ya da paket
 6. Kontrol: hepsi doğruysa **Öğrenciyi kaydet**
 
 Ders saatini **bir kere** girmeniz yeterli. Her hafta kendiliğinden tekrar eder.
+
+Haftada birden fazla ders yapıyorsanız günlerin hepsine dokunun (ör. Salı ve Perşembe). Saati farklı olan günü **Bir ders saati daha ekle** ile ayrıca girin.
 
 Telefonun geri tuşu yazdıklarınızı silmez, bir önceki soruya döner.
 

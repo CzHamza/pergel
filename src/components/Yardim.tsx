@@ -49,6 +49,7 @@ const ICERIK: Record<YardimKonusu, { baslik: string; maddeler: ReactNode[] }> = 
       'Her adımda bir şey soruyorum. Bilmediğiniz yerleri boş bırakıp sonra doldurabilirsiniz.',
       <><strong>İleri</strong> ile sonraki adıma, <strong>Geri</strong> ile önceki adıma geçersiniz.</>,
       'Ders saatlerini bir kere girmeniz yeterli; her hafta kendiliğinden tekrar eder.',
+      'Haftada birden fazla ders yapıyorsanız günlerin hepsine dokunun. Saati farklı olan günü ayrıca ekleyin.',
     ],
   },
   odemeler: {

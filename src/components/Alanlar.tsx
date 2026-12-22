@@ -1,7 +1,8 @@
 import { useId, useState, type ReactNode } from 'react';
 import { Minus, Plus, TriangleAlert } from 'lucide-react';
 import { tutarOku } from '../lib/para';
-import { bugun, gunEkle } from '../lib/tarih';
+import type { Gun } from '../domain/types';
+import { bugun, gunEkle, GUN_ADLARI } from '../lib/tarih';
 
 interface AlanProps {
   etiket: string;
@@ -171,6 +172,45 @@ export function Secimler<T extends string | number>(p: {
       {p.hata && (
         <span className="alan__hata">
           <TriangleAlert aria-hidden size={20} /> {p.hata}
+        </span>
+      )}
+    </div>
+  );
+}
+
+export const GUN_SECENEKLERI = ([1, 2, 3, 4, 5, 6, 7] as Gun[]).map((g) => ({ deger: g, etiket: GUN_ADLARI[g] }));
+
+/** Haftanın günleri: birden fazla gün seçilebilir, seçili güne yeniden dokununca seçim kalkar */
+export function GunlerSecici(p: { deger: Gun[]; onDegis: (v: Gun[]) => void }) {
+  const id = useId();
+  return (
+    <div className="alan">
+      <span id={id} className="alan__etiket">
+        Hangi günler?
+      </span>
+      <span id={`${id}-ipucu`} className="alan__ipucu">
+        Birden fazla gün seçebilirsiniz
+      </span>
+      <div role="group" aria-labelledby={id} aria-describedby={`${id}-ipucu`} className="secimler secimler--ikili">
+        {GUN_SECENEKLERI.map(({ deger: g, etiket }) => {
+          const secili = p.deger.includes(g);
+          return (
+            <button
+              key={g}
+              type="button"
+              role="checkbox"
+              aria-checked={secili}
+              className="secim"
+              onClick={() => p.onDegis(secili ? p.deger.filter((x) => x !== g) : [...p.deger, g].sort((a, b) => a - b))}
+            >
+              {etiket}
+            </button>
+          );
+        })}
+      </div>
+      {p.deger.length > 1 && (
+        <span className="alan__ipucu" role="status">
+          Aşağıda seçtiğiniz saat ve süre {p.deger.length} gün için de aynı olur. Saati farklı olan günü ayrıca ekleyin.
         </span>
       )}
     </div>

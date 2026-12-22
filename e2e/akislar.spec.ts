@@ -30,8 +30,9 @@ test('ilk açılış: karşılama → ilk öğrenci → öğrenci sayfası', asy
   // 3. adım: koçluk
   await page.getByRole('radio', { name: 'Hayır' }).click();
   await page.getByRole('button', { name: 'İleri' }).click();
-  // 4. adım: gün ve saat seçip "Bu saati ekle"ye basmadan İleri
-  await page.getByRole('radio', { name: 'Salı' }).click();
+  // 4. adım: iki gün ve saat seçip "ekle"ye basmadan İleri
+  await page.getByRole('checkbox', { name: 'Salı' }).click();
+  await page.getByRole('checkbox', { name: 'Perşembe' }).click();
   await page.getByRole('radio', { name: '17:00' }).click();
   await page.getByRole('button', { name: 'İleri' }).click();
   // 5. adım: ücret
@@ -39,16 +40,37 @@ test('ilk açılış: karşılama → ilk öğrenci → öğrenci sayfası', asy
   await page.getByLabel('1 saatlik ders ücreti').fill('1000');
   await page.getByRole('button', { name: 'İleri' }).click();
   // 6. adım: kontrol
-  await expect(page.getByText('Salı 17:00')).toBeVisible();
+  await expect(page.getByText(/Salı 17:00.*Perşembe 17:00/)).toBeVisible();
   await page.getByRole('button', { name: 'Öğrenciyi kaydet' }).click();
 
   await expect(page.getByRole('heading', { name: 'Deneme Öğrenci', level: 1 })).toBeVisible();
   await expect(page.getByText('Salı 17:00', { exact: true })).toBeVisible();
+  await expect(page.getByText('Perşembe 17:00', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: /Veliye yaz/ }).or(page.getByRole('button', { name: /Veliye yaz/ }))).toBeVisible();
 
   // Sayfa yenilense de bilgiler durur
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Deneme Öğrenci', level: 1 })).toBeVisible();
+});
+
+test('var olan öğrenciye tek seferde iki gün eklenir, geri alınca ikisi de kalkar', async ({ page }) => {
+  await ornekleriYukle(page);
+  await git(page, '/ogrenci/ornek-burak');
+  const saatler = page.getByRole('region', { name: 'Ders saatleri' }).getByRole('listitem');
+  await expect(saatler.first()).toBeVisible();
+  const once = await saatler.count();
+  await page.getByRole('button', { name: 'Haftalık ders saati ekle' }).click();
+  const pencere = page.locator('dialog[open]');
+  for (const gun of ['Cuma', 'Pazartesi', 'Pazar']) await pencere.getByRole('checkbox', { name: gun, exact: true }).click();
+  // Yeniden dokununca seçim kalkar
+  await pencere.getByRole('checkbox', { name: 'Pazar', exact: true }).click();
+  await pencere.getByRole('radio', { name: '08:00' }).click();
+  await pencere.getByRole('button', { name: '2 ders saatini ekle' }).click();
+  await expect(saatler).toHaveCount(once + 2);
+  await expect(page.getByText('Pazartesi 08:00', { exact: true })).toBeVisible();
+  await expect(page.getByText('Cuma 08:00', { exact: true })).toBeVisible();
+  await page.locator('.bildirim').getByRole('button', { name: 'Geri al' }).click();
+  await expect(saatler).toHaveCount(once);
 });
 
 test('telefonun geri tuşu açık pencereyi kapatır, sayfadan çıkmaz', async ({ page }) => {
